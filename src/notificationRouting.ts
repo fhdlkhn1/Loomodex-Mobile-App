@@ -61,11 +61,19 @@ export async function openNotificationTarget(nav: Nav, data: NotificationData, u
   const orderId = orderIdOf(data);
   const isIncident = type.startsWith('incident');
 
+  // Accountants have no finance desk in the app: their notices stay in the list.
+  if (data?.role === 'accountant') { nav.navigate('Notifications'); return; }
   // Deposits verified, payments recorded / settled: every beneficiary role opens "Mes finances".
   if (type === 'finance') { nav.navigate('Finance'); return; }
-  // Store requests / quotations: the customer opens his request, Customer Service the CS request screen.
-  if (type === 'store_case' && data?.case_id && role === 'customer') { nav.navigate('MyRequest', { caseId: Number(data.case_id) }); return; }
-  if (type === 'store_case' && data?.case_id && role === 'support') { nav.navigate('CsRequest', { caseId: Number(data.case_id) }); return; }
+  // Store requests / quotations (created, messages, proposals, quotations, appointments): the customer
+  // opens his request, Customer Service the CS request screen. Store representatives work on the
+  // website only — they stay on the notification list.
+  if (type === 'store_case') {
+    const caseId = Number(data?.case_id);
+    if (data?.role === 'rep' || !caseId) { nav.navigate('Notifications'); return; }
+    if (role === 'support') { nav.navigate('CsRequest', { caseId }); return; }
+    if (role === 'customer' || data?.role === 'customer' || data?.screen === 'MyRequest') { nav.navigate('MyRequest', { caseId }); return; }
+  }
 
   switch (role) {
     case 'customer':
