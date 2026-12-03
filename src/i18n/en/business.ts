@@ -899,6 +899,19 @@ const dict: Record<string, string> = {
   "confirmé": "confirmed",
   "estimé": "estimated",
   "inconnu": "unknown",
+  // Customer Service store requests
+  "Plan {p}": "{p} plan",
+  "{a} par mois · commission Loomodex {c} %. Le service comptable vous contactera pour le paiement.": "{a} per month · Loomodex commission {c}%. The accounts team will contact you for the payment.",
+  "Plans vendeur": "Seller plans",
+  "Un plan payant réduit la commission Loomodex sur chaque vente.": "A paid plan lowers the Loomodex commission on every sale.",
+  "Plan actuel": "Current plan",
+  "Commission la plus basse": "Lowest commission",
+  "Gratuit": "Free",
+  "/ mois": "/ month",
+  "de commission Loomodex · vous gardez {k} %": "Loomodex commission · you keep {k}%",
+  "Renouveler": "Renew",
+  "Choisir {p}": "Choose {p}",
+  "Paiement par Orange Money, MTN MoMo ou espèces. Le plan démarre dès que le paiement est enregistré.": "Payment by Orange Money, MTN MoMo or cash. The plan starts as soon as the payment is recorded.",
 };
 
 export default dict;

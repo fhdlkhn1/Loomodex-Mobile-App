@@ -55,7 +55,12 @@ export interface FinanceMe {
   is_accountant: boolean;
   methods: Record<string, string>;
   currency: string;
+  /** Seller plans of wp-admin → Loomodex → Finance (plugin 2.0+). */
+  plans?: SellerPlan[];
+  support_whatsapp?: string;
 }
+export interface SellerPlan { key: string; label: string; price: number; commission: number }
+export interface PlanRequestResult { ok: boolean; plan: string; months: number; total: number; whatsapp_url: string; message: string }
 
 /** Multipart POST with text fields and an optional local file (proof photo / PDF). */
 export async function postForm<T>(path: string, fields: Record<string, string | number | undefined>, file?: { uri: string; name?: string; type?: string }): Promise<T> {
@@ -102,6 +107,7 @@ export const financeApi = {
   declareDeposit: (d: { amount: number; method: string; reference?: string; note?: string }, file?: { uri: string; name?: string; type?: string }) =>
     postForm<{ success: boolean; entry: LedgerEntry }>('/finance/deposits', d, file),
   confirmPayment: (id: number) => post<{ success: boolean; entry: LedgerEntry }>(`/finance/payments/${id}/confirm`, {}, true),
+  planRequest: (plan: string, months = 1) => post<PlanRequestResult>('/finance/plan-request', { plan, months }, true),
   disputePayment: (id: number, amount_received: number, comment: string) =>
     post<{ success: boolean; entry: LedgerEntry }>(`/finance/payments/${id}/dispute`, { amount_received, comment }, true),
 };

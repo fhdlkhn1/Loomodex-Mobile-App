@@ -9,7 +9,7 @@ import { Picker } from '../components/Picker';
 import { ErrorState } from '../components/StateViews';
 import { Sheet, TextArea, Pill, ErrorBanner } from '../components/StaffKit';
 import { friendlyError } from '../api/client';
-import { financeApi, FinanceMe, FinanceProfile, LedgerEntry, LedgerStatus } from '../api/finance';
+import { financeApi, FinanceMe, FinanceProfile, LedgerEntry, LedgerStatus, SellerPlan } from '../api/finance';
 import { t } from '../i18n';
 
 /**
@@ -65,6 +65,61 @@ export function FinanceLink({ style }: { style?: any }) {
       </View>
       <Icon name="chevR" size={16} color={LMX.ink30} />
     </Pressable>
+  );
+}
+
+/** Seller plans: current one marked; "Choose" notifies the Accountant and opens WhatsApp. */
+function PlansCard({ plans, current, expires }: { plans: SellerPlan[]; current: string; expires?: string }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const choose = (pl: SellerPlan) => {
+    Alert.alert(t('Plan {p}', { p: pl.label }), t('{a} par mois · commission Loomodex {c} %. Le service comptable vous contactera pour le paiement.', { a: money(pl.price), c: pl.commission }), [
+      { text: t('Annuler'), style: 'cancel' },
+      { text: t('Confirmer'), onPress: async () => {
+        setBusy(pl.key);
+        try {
+          const r = await financeApi.planRequest(pl.key, 1);
+          setDone(r.message);
+          if (r.whatsapp_url) Linking.openURL(r.whatsapp_url).catch(() => {});
+        } catch (e) { Alert.alert(t('Erreur'), friendlyError(e)); }
+        finally { setBusy(null); }
+      } },
+    ]);
+  };
+  return (
+    <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 16, gap: 12 }}>
+      <View>
+        <Text style={{ fontSize: 12, color: LMX.ink, fontFamily: sans(700) }}>{t('Plans vendeur')}</Text>
+        <Text style={{ fontSize: 11.5, color: LMX.ink50, marginTop: 2 }}>{t('Un plan payant réduit la commission Loomodex sur chaque vente.')}</Text>
+      </View>
+      {plans.map(pl => {
+        const on = pl.key === current, paid = pl.price > 0;
+        return (
+          <View key={pl.key} style={{ borderRadius: 12, borderWidth: on ? 2 : 1, borderColor: on ? LMX.brand : LMX.border, padding: 14, backgroundColor: pl.key === 'premium' && !on ? '#F4F8FF' : LMX.surface }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ fontSize: 15, fontFamily: sans(700), color: LMX.ink }}>{pl.label}</Text>
+              {on ? <Pill color={LMX.brand} label={t('Plan actuel')} /> : pl.key === 'premium' ? <Pill color={LMX.accent} label={t('Commission la plus basse')} /> : null}
+            </View>
+            <Text style={{ fontSize: 20, fontFamily: mono(700), color: LMX.ink, marginTop: 6 }}>
+              {paid ? money(pl.price) : t('Gratuit')}{paid ? <Text style={{ fontSize: 12, fontFamily: sans(500), color: LMX.ink50 }}>{' ' + t('/ mois')}</Text> : null}
+            </Text>
+            <Text style={{ fontSize: 12.5, color: LMX.ink70, marginTop: 4 }}>
+              <Text style={{ fontFamily: sans(700), color: LMX.brand }}>{pl.commission} %</Text> {t('de commission Loomodex · vous gardez {k} %', { k: 100 - pl.commission })}
+            </Text>
+            {on && expires && paid ? <Text style={{ fontSize: 11.5, color: LMX.ink50, marginTop: 4 }}>{t("jusqu'au {d}", { d: expires })}</Text> : null}
+            {paid && (
+              <View style={{ marginTop: 10 }}>
+                <Button full size="sm" variant={on ? 'ghost' : 'primary'} disabled={busy !== null} onPress={() => choose(pl)}>
+                  {busy === pl.key ? '…' : on ? t('Renouveler') : t('Choisir {p}', { p: pl.label })}
+                </Button>
+              </View>
+            )}
+          </View>
+        );
+      })}
+      {done ? <Text style={{ fontSize: 12, color: LMX.emerald, fontFamily: sans(600) }}>{done}</Text> : null}
+      <Text style={{ fontSize: 10.5, color: LMX.ink50 }}>{t('Paiement par Orange Money, MTN MoMo ou espèces. Le plan démarre dès que le paiement est enregistré.')}</Text>
+    </View>
   );
 }
 
@@ -306,6 +361,10 @@ export function ScreenFinance() {
               </>
             )}
           </View>
+
+          {profile.party_type === 'seller' && !!me?.plans?.length && (
+            <PlansCard plans={me.plans} current={profile.plan?.key || 'standard'} expires={profile.plan?.expires} />
+          )}
 
           {/* Payments waiting for my answer */}
           {toConfirm.length > 0 && (
