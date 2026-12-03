@@ -102,7 +102,7 @@ export function ScreenCsRequest() {
   const caseId: number = useRoute<any>().params?.caseId;
   const { data: c, refetch, isLoading } = useQuery({ queryKey: ['cs-case', caseId], queryFn: () => csCasesApi.get(caseId), enabled: !!caseId });
   const [channel, setChannel] = useState<'customer' | 'internal'>('customer');
-  const { data: msgs, refetch: refetchMsgs } = useQuery({ queryKey: ['cs-case-msgs', caseId, channel], queryFn: () => csCasesApi.messages(caseId, channel), enabled: !!caseId });
+  const { data: msgs, refetch: refetchMsgs } = useQuery({ queryKey: ['cs-case-msgs', caseId, channel], queryFn: () => csCasesApi.messages(caseId, channel), enabled: !!caseId, refetchInterval: 5000 });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   // Quotation composer
@@ -254,6 +254,7 @@ export function ScreenCsRequest() {
           <View key={m.id} style={{ alignSelf: m.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.mine ? LMX.brand : LMX.surface, borderRadius: 12, padding: 10, borderWidth: m.mine ? 0 : 1, borderColor: LMX.border }}>
             {!m.mine && <Text style={{ fontSize: 10.5, color: LMX.ink50, fontFamily: sans(600) }}>{m.author}</Text>}
             <Text style={{ fontSize: 13, color: m.mine ? '#fff' : LMX.ink }}>{m.body}</Text>
+            <Text style={{ fontSize: 10, color: m.mine ? 'rgba(255,255,255,0.75)' : LMX.ink30, alignSelf: 'flex-end', marginTop: 2 }}>{new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
           </View>
         ))}
         {(msgs?.messages ?? []).length === 0 && <Text style={{ fontSize: 12, color: LMX.ink50 }}>{t('Aucun message.')}</Text>}

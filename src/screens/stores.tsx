@@ -412,7 +412,7 @@ export function ScreenMyRequest() {
   const route = useRoute<any>();
   const caseId: number = route.params?.caseId;
   const { data: c, refetch, isLoading } = useQuery({ queryKey: ['my-request', caseId], queryFn: () => casesApi.get(caseId), enabled: !!caseId });
-  const { data: msgs, refetch: refetchMsgs } = useQuery({ queryKey: ['my-request-msgs', caseId], queryFn: () => casesApi.messages(caseId), enabled: !!caseId });
+  const { data: msgs, refetch: refetchMsgs } = useQuery({ queryKey: ['my-request-msgs', caseId], queryFn: () => casesApi.messages(caseId), enabled: !!caseId, refetchInterval: 5000 });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -518,6 +518,7 @@ export function ScreenMyRequest() {
             <View key={m.id} style={{ alignSelf: m.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.mine ? LMX.brand : LMX.surface, borderRadius: 12, padding: 10, borderWidth: m.mine ? 0 : 1, borderColor: LMX.border }}>
               {!m.mine && <Text style={{ fontSize: 10.5, color: LMX.ink50, fontFamily: sans(600) }}>{m.author}</Text>}
               <Text style={{ fontSize: 13, color: m.mine ? '#fff' : LMX.ink }}>{m.body}</Text>
+              <Text style={{ fontSize: 10, color: m.mine ? 'rgba(255,255,255,0.75)' : LMX.ink30, alignSelf: 'flex-end', marginTop: 2 }}>{new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
             </View>
           ))}
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
