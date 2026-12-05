@@ -465,7 +465,7 @@ export function Toggle({ on }: { on?: boolean }) {
 
 // ── Summary row ────────────────────────────────────────────────
 export function SummaryRow({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
-  const f = (n: number) => Math.abs(n).toLocaleString('fr-FR').replace(/[\u00A0,]/g, ' ');
+  const f = (n: number) => Math.abs(n).toLocaleString('fr-FR').replace(/[\s,]/g, ' ');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingVertical: 6 }}>
       <Text style={{ fontSize: 13, color: LMX.ink70 }}>{label}</Text>

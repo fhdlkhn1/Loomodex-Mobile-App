@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, TextInput, Alert, ActivityIndicator, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { LMX, sans } from '../theme';
+import { LMX, sans, gnf } from '../theme';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn, Button } from '../components';
 import { friendlyError, isApiError } from '../api/client';
@@ -16,7 +16,7 @@ import { t } from '../i18n';
  *  3. continue in the normal checkout (Loomodex address, delivery fee, recipient), as the customer.
  */
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR').replace(/ /g, ' ')} GNF`;
+const fmt = (n: number) => gnf(n || 0);
 
 function genPassword(): string {
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';

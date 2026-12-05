@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Linking, Alert, useWindowDimensions, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { LMX, sans, mono, shadow, decodeEntities } from '../theme';
+import { LMX, sans, mono, shadow, decodeEntities, fr } from '../theme';
 import { Icon, IconName } from '../Icon';
 import { useCart } from '../context/CartContext';
 import { friendlyError } from '../api/client';
@@ -16,7 +16,7 @@ import { t } from '../i18n';
  */
 
 const BLUE = '#0A5BFF';
-const fmt = (n: number) => Math.round(n || 0).toLocaleString('fr-FR').replace(/ /g, ' ');
+const fmt = (n: number) => fr(n || 0);
 
 export function openHomeLink(nav: any, link?: HomeLink | null, title?: string) {
   if (!link) return;

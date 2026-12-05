@@ -4,6 +4,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { useQuery } from '@tanstack/react-query';
 import { queryClient } from '../queryClient';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { useScreenActive } from '../hooks/useScreenActive';
 import { LMX, FONT, sans, mono, fr } from '../theme';
 import { IMG, PRODUCTS } from '../data';
 import { Icon } from '../Icon';
@@ -238,6 +239,8 @@ export function ScreenTracking() {
   const route = useRoute<any>();
   const { isLoggedIn } = useAuth();
   const preloaded: TrackedOrder | undefined = route.params?.order;
+  // Polls only while this screen is visible and the app is in the foreground.
+  const active = useScreenActive();
   const contact: string = route.params?.contact ?? '';
   const orderId: number | undefined = route.params?.orderId ?? preloaded?.id;
   // Live tracking (authenticated order + driver position) is for signed-in owners only;
@@ -270,10 +273,12 @@ export function ScreenTracking() {
     let alive = true;
     if (!live) {
       setLoad(false);
-      if (!preloaded) return;
+      if (!preloaded || !active) return;
       const iv = setInterval(() => { if (alive) refreshPublic(); }, 30000);
       return () => { alive = false; clearInterval(iv); };
     }
+    // Not visible: no requests; coming back re-runs this effect, which refreshes at once.
+    if (!active) return;
     const fetchOrder = () => ordersApi.get(orderId as number)
       .then(o => { if (alive) { setOrder(o); setLoadError(null); } })
       .catch(e => { if (alive && !preloaded) setLoadError(e); })
@@ -287,7 +292,7 @@ export function ScreenTracking() {
     const t1 = setInterval(fetchOrder, 30000);
     const t2 = setInterval(fetchTrack, 15000);
     return () => { alive = false; clearInterval(t1); clearInterval(t2); };
-  }, [orderId, live, reloadKey]);
+  }, [orderId, live, reloadKey, active]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -686,7 +691,7 @@ export function ScreenOrdersList() {
   // Map API order to local OrderCard shape
   const toCard = (o: Order) => ({
     id: o.number,
-    date: o.date ? new Date(o.date).toLocaleDateString(locale()) : '',
+    date: o.date ? new Date(o.date.replace(' ', 'T')).toLocaleDateString(locale()) : '',
     total: o.total,
     items: o.items.map(i => ({ slug: '', image: i.image, name: i.name })),
     count: o.item_count,
@@ -873,7 +878,7 @@ export function ScreenOrderDetails() {
         </View>
         {order.date && (
           <Text style={{ fontSize: 12, color: LMX.ink50, marginTop: 6 }}>
-            {new Date(order.date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            {new Date(String(order.date).replace(' ', 'T')).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
           </Text>
         )}
       </View>

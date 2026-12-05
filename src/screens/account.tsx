@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { LMX, FONT, sans, mono } from '../theme';
+import { LMX, FONT, sans, mono, gnf } from '../theme';
 import { IMG, PRODUCTS } from '../data';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn, Button, Price, Discount, ProductCard, SettingRow, Field, Toggle, MapVisual, Chip, LangToggle } from '../components';
@@ -431,7 +431,7 @@ export function ScreenAccount() {
   }
 
   const fullName = `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim() || user?.username || t('Utilisateur');
-  const walletDisplay = `${Math.round(user?.wallet ?? 0).toLocaleString('fr-FR')} GNF`;
+  const walletDisplay = gnf(user?.wallet ?? 0);
 
   return (
     <Screen>

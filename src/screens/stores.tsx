@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, ActivityIndicator, Pressable, TextInput, ScrollView, Image, Alert } from 'react-native';
+import { View, Text, ActivityIndicator, Pressable, TextInput, ScrollView, Image, Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../context/AuthContext';
 import { friendlyError } from '../api/client';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { useQuery } from '@tanstack/react-query';
-import { LMX, FONT, sans, decodeEntities } from '../theme';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { LMX, FONT, sans, decodeEntities, gnf } from '../theme';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn, ProductCard, Button } from '../components';
-import { storesApi, casesApi, Product as ApiProduct, OfferStore, StoreInfo, StoreMode, StoreQuote } from '../api/products';
+import { storesApi, casesApi, Product as ApiProduct, OfferStore, StoreInfo, StoreMode, StoreQuote, StoreCaseDetail, CaseMessage } from '../api/products';
 import { t } from '../i18n';
+import { ErrorState } from '../components/StateViews';
+import { useCaseChat, chatTime } from '../hooks/useCaseChat';
+import { storeClosedMessage, upcomingClosures } from '../storeHours';
 
 /**
  * "Nos offres" — configurable stores. Each store has its own catalog (its products never
@@ -253,6 +256,9 @@ export function ScreenStoreRequest() {
     if (!isLoggedIn) { nav.navigate('SignIn'); return; }
     if (isAppt) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(apptDate.trim())) { Alert.alert(t('Date requise'), t('Indiquez la date souhaitée (AAAA-MM-JJ).')); return; }
+      if (apptTime.trim() && !/^\d{1,2}:\d{2}$/.test(apptTime.trim())) { Alert.alert(t('Heure'), t("Indiquez l'heure au format HH:MM.")); return; }
+      const closed = storeClosedMessage(apptStore?.hours, apptStore?.closures, apptDate.trim(), apptTime.trim());
+      if (closed) { Alert.alert(t('Boutique fermée'), closed); return; }
       setSaving(true);
       try {
         const r = await casesApi.appointment({ case_id: route.params?.caseId, product_id: route.params?.caseId ? undefined : route.params?.productId,
@@ -319,7 +325,10 @@ export function ScreenStoreRequest() {
               {locations.length === 1 && <Text style={{ fontSize: 12.5, color: LMX.ink70 }}>{t('Lieu : {l}', { l: locations[0] })}</Text>}
               {input(t('Date souhaitée (AAAA-MM-JJ)'), apptDate, setApptDate, { keyboardType: 'numbers-and-punctuation', placeholder: '2026-12-05' })}
               {input(t('Heure souhaitée (HH:MM)'), apptTime, setApptTime, { keyboardType: 'numbers-and-punctuation', placeholder: '10:00' })}
-              {!!apptStore?.opening_hours && <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{apptStore.opening_hours}</Text>}
+              {!!apptStore?.opening_hours && <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t('Horaires : {h}', { h: apptStore.opening_hours })}</Text>}
+              {upcomingClosures(apptStore?.closures).map(c => (
+                <Text key={c.date} style={{ fontSize: 11.5, color: LMX.rose }}>{t('Fermé le {d}', { d: c.date.split('-').reverse().join('/') })}{c.label ? ` · ${c.label}` : ''}</Text>
+              ))}
               {input(t('Commentaire (facultatif)'), comment, setComment, { multiline: true })}
               <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t('Le service client confirmera la date et le lieu.')}</Text>
             </>
@@ -364,7 +373,7 @@ export function ScreenStoreRequest() {
   );
 }
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR').replace(/ /g, ' ')} GNF`;
+const fmt = (n: number) => gnf(n || 0);
 
 const CASE_STATUS_FR: Record<string, string> = {
   received: 'Reçue', under_review: 'En cours de traitement', info_required: 'Informations demandées',
@@ -381,12 +390,15 @@ const QUOTE_STATUS_FR: Record<string, string> = {
 /** "Mes demandes" — the customer's price requests / product searches and their quotations. */
 export function ScreenMyRequests() {
   const nav = useNavigation<any>();
-  const { data, isLoading, refetch } = useQuery({ queryKey: ['my-requests'], queryFn: () => casesApi.mine() });
+  const { data, isLoading, refetch, error } = useQuery({ queryKey: ['my-requests'], queryFn: () => casesApi.mine() });
   const cases = data?.cases ?? [];
+  // Back from a request: its unread messages / status may have changed.
+  useFocusEffect(React.useCallback(() => { refetch(); }, [refetch]));
   return (
     <Screen>
       <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={t('Mes demandes')} right={<IconBtn icon="refresh" onPress={() => refetch()} />} />
       {isLoading ? <View style={{ paddingVertical: 48 }}><ActivityIndicator color={LMX.brand} /></View>
+      : error && !data ? <ErrorState message={friendlyError(error)} onRetry={() => refetch()} />
       : cases.length === 0 ? <Text style={{ textAlign: 'center', color: LMX.ink50, padding: 40 }}>{t("Vous n'avez encore envoyé aucune demande.")}</Text>
       : (
         <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 24 }}>
@@ -397,8 +409,15 @@ export function ScreenMyRequests() {
                 <Text style={{ fontSize: 12, fontFamily: sans(700), color: LMX.brand }}>{c.ref}</Text>
                 <Text style={{ fontSize: 11, fontFamily: sans(700), color: c.status === 'quote_sent' ? LMX.accent : LMX.ink50 }}>{t(CASE_STATUS_FR[c.status] || c.status_label)}</Text>
               </View>
-              <Text style={{ fontSize: 14, fontFamily: sans(600), color: LMX.ink }}>{c.product?.name || c.item_name || t('Recherche de produit')}</Text>
-              <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{c.store?.name} · {t('Qté {n}', { n: c.qty })}</Text>
+              <Text style={{ fontSize: 14, fontFamily: sans(600), color: LMX.ink }}>{caseTitle(c)}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ flex: 1, fontSize: 11.5, color: LMX.ink50 }}>{c.store?.name ? decodeEntities(c.store.name) : ''} · {t('Qté {n}', { n: c.qty })}</Text>
+                {typeof c.unread === 'number' && c.unread > 0 && (
+                  <View style={{ backgroundColor: LMX.rose, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
+                    <Text style={{ fontSize: 10.5, fontFamily: sans(700), color: '#fff' }}>{t('{n} nouveau(x) message(s)', { n: c.unread })}</Text>
+                  </View>
+                )}
+              </View>
             </Pressable>
           ))}
         </View>
@@ -411,15 +430,18 @@ export function ScreenMyRequest() {
   const nav = useNavigation<any>();
   const route = useRoute<any>();
   const caseId: number = route.params?.caseId;
-  const { data: c, refetch, isLoading } = useQuery({ queryKey: ['my-request', caseId], queryFn: () => casesApi.get(caseId), enabled: !!caseId });
-  const { data: msgs, refetch: refetchMsgs } = useQuery({ queryKey: ['my-request-msgs', caseId], queryFn: () => casesApi.messages(caseId), enabled: !!caseId, refetchInterval: 5000 });
+  const qc = useQueryClient();
+  const { data: c, refetch, isLoading, error } = useQuery({ queryKey: ['my-request', caseId], queryFn: () => casesApi.get(caseId), enabled: !!caseId });
+  // Status / quotation may have changed while away (e.g. after ordering the quotation).
+  useFocusEffect(React.useCallback(() => { if (caseId) refetch(); }, [caseId, refetch]));
+  const chat = useCaseChat(`c${caseId}`, after => casesApi.messages(caseId, after), body => casesApi.send(caseId, body), !!caseId);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
   const answer = (q: StoreQuote, decision: 'accept' | 'decline') => {
     const go = async (note?: string) => {
       setBusy(true);
-      try { await casesApi.answer(q.id, decision, note); await refetch(); }
+      try { await casesApi.answer(q.id, decision, note); await refetch(); qc.invalidateQueries({ queryKey: ['my-requests'] }); }
       catch (e) { Alert.alert(t('Erreur'), friendlyError(e)); }
       finally { setBusy(false); }
     };
@@ -430,7 +452,7 @@ export function ScreenMyRequest() {
   const send = async () => {
     if (!text.trim()) return;
     setBusy(true);
-    try { await casesApi.send(caseId, text.trim()); setText(''); refetchMsgs(); }
+    try { await chat.send(text.trim()); setText(''); }
     catch (e) { Alert.alert(t('Erreur'), friendlyError(e)); }
     finally { setBusy(false); }
   };
@@ -440,12 +462,13 @@ export function ScreenMyRequest() {
 
   return (
     <Screen>
-      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={c?.ref || t('Demande')} right={<IconBtn icon="refresh" onPress={() => { refetch(); refetchMsgs(); }} />} />
-      {isLoading || !c ? <View style={{ paddingVertical: 48 }}><ActivityIndicator color={LMX.brand} /></View> : (
+      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={c?.ref || t('Demande')} right={<IconBtn icon="refresh" onPress={() => { refetch(); chat.reload(); }} />} />
+      {!c && error ? <ErrorState message={friendlyError(error)} onRetry={() => refetch()} />
+      : isLoading || !c ? <View style={{ paddingVertical: 48 }}><ActivityIndicator color={LMX.brand} /></View> : (
         <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 30 }}>
           <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 14, gap: 4 }}>
-            <Text style={{ fontSize: 11, color: LMX.ink50 }}>{c.store?.name}</Text>
-            <Text style={{ fontSize: 15, fontFamily: sans(700), color: LMX.ink }}>{c.product?.name || c.item_name || t('Recherche de produit')}</Text>
+            <Text style={{ fontSize: 11, color: LMX.ink50 }}>{c.store?.name ? decodeEntities(c.store.name) : ''}</Text>
+            <Text style={{ fontSize: 15, fontFamily: sans(700), color: LMX.ink }}>{caseTitle(c)}</Text>
             <Text style={{ fontSize: 12, color: LMX.ink70 }}>{t('Qté {n}', { n: c.qty })} · {c.fulfillment === 'collection' ? t('Retrait') : t('Livraison')}{c.city ? ` · ${c.city}` : ''}</Text>
             <Text style={{ fontSize: 11.5, fontFamily: sans(700), color: LMX.brand, marginTop: 4 }}>{t(CASE_STATUS_FR[c.status] || c.status_label)}</Text>
           </View>
@@ -494,7 +517,8 @@ export function ScreenMyRequest() {
                   ) : null}
                 </View>
               )}
-              {current.status === 'ordered' && current.order_id && (
+              {current.status === 'declined' && <Text style={{ fontSize: 12, color: LMX.ink70 }}>{t('Vous avez refusé ce devis. Le service client peut vous envoyer une nouvelle version.')}</Text>}
+              {current.status === 'ordered' && !!current.order_id && (
                 <Button full variant="ghost" onPress={() => nav.navigate('OrderDetails', { orderId: current.order_id })}>{t('Voir la commande')}</Button>
               )}
             </View>
@@ -514,13 +538,9 @@ export function ScreenMyRequest() {
 
           {/* Conversation with Loomodex Customer Service (never with the store directly) */}
           <Text style={{ fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600), marginTop: 6 }}>{t('Échanges avec le service client')}</Text>
-          {(msgs?.messages ?? []).map(m => (
-            <View key={m.id} style={{ alignSelf: m.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.mine ? LMX.brand : LMX.surface, borderRadius: 12, padding: 10, borderWidth: m.mine ? 0 : 1, borderColor: LMX.border }}>
-              {!m.mine && <Text style={{ fontSize: 10.5, color: LMX.ink50, fontFamily: sans(600) }}>{m.author}</Text>}
-              <Text style={{ fontSize: 13, color: m.mine ? '#fff' : LMX.ink }}>{m.body}</Text>
-              <Text style={{ fontSize: 10, color: m.mine ? 'rgba(255,255,255,0.75)' : LMX.ink30, alignSelf: 'flex-end', marginTop: 2 }}>{new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
-            </View>
-          ))}
+          {chat.messages.map(m => <ChatBubble key={m.id} m={m} />)}
+          {chat.loading ? <ActivityIndicator color={LMX.brand} />
+          : chat.messages.length === 0 ? <Text style={{ fontSize: 12, color: LMX.ink50 }}>{chat.error ? friendlyError(chat.error) : t('Aucun message.')}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <TextInput value={text} onChangeText={setText} placeholder={t('Écrire au service client…')} placeholderTextColor={LMX.ink30}
               style={{ flex: 1, backgroundColor: LMX.surface, borderRadius: 12, borderWidth: 1, borderColor: LMX.border, paddingHorizontal: 12, minHeight: 44, color: LMX.ink }} />
@@ -529,6 +549,33 @@ export function ScreenMyRequest() {
         </View>
       )}
     </Screen>
+  );
+}
+
+/** Title of a request: the product, the searched item, or the kind of request. */
+function caseTitle(c: StoreCaseDetail): string {
+  if (c.product?.name) return decodeEntities(c.product.name);
+  if (c.item_name) return c.item_name;
+  return c.type === 'appointment' ? t('Rendez-vous') : t('Recherche de produit');
+}
+
+/** One chat message (customer ↔ Customer Service, or CS ↔ representative): text, photo, time. */
+export function ChatBubble({ m }: { m: CaseMessage }) {
+  const isImage = !!m.attachment && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(m.attachment);
+  const open = () => { if (m.attachment) Linking.openURL(m.attachment).catch(() => {}); };
+  return (
+    <View style={{ alignSelf: m.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.mine ? LMX.brand : LMX.surface, borderRadius: 12, padding: 10, borderWidth: m.mine ? 0 : 1, borderColor: LMX.border }}>
+      {!m.mine && <Text style={{ fontSize: 10.5, color: LMX.ink50, fontFamily: sans(600) }}>{t(m.author)}</Text>}
+      {!!m.body && <Text style={{ fontSize: 13, color: m.mine ? '#fff' : LMX.ink }}>{m.body}</Text>}
+      {!!m.attachment && (
+        <Pressable onPress={open}>
+          {isImage
+            ? <Image source={{ uri: m.attachment }} style={{ width: 180, height: 140, borderRadius: 8, marginTop: 4, backgroundColor: LMX.surfaceAlt }} resizeMode="cover" />
+            : <Text style={{ fontSize: 12.5, marginTop: 4, textDecorationLine: 'underline', color: m.mine ? '#fff' : LMX.brand }}>{t('Pièce jointe')}</Text>}
+        </Pressable>
+      )}
+      <Text style={{ fontSize: 10, color: m.mine ? 'rgba(255,255,255,0.75)' : LMX.ink30, alignSelf: 'flex-end', marginTop: 2 }}>{chatTime(m.at)}</Text>
+    </View>
   );
 }
 

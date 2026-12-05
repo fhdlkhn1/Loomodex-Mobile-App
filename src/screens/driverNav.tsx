@@ -11,6 +11,7 @@ import { configApi } from '../api/config';
 import { ordersApi } from '../api/orders';
 import { DeliveryOrder } from '../api/delivery';
 import { t } from '../i18n';
+import { useScreenActive } from '../hooks/useScreenActive';
 
 export type NavTarget = 'store' | 'customer';
 
@@ -125,8 +126,9 @@ export function ScreenDriverNavigate() {
 
   // Customer leg: follow the customer's live shared location (falls back to the checkout pin).
   const orderId = order?.id;
+  const screenActive = useScreenActive();
   useEffect(() => {
-    if (!orderId || target !== 'customer') return;
+    if (!orderId || target !== 'customer' || !screenActive) return;
     const load = () => ordersApi.tracking(orderId)
       .then(tr => {
         const c = (tr.customer?.lat != null && tr.customer?.lng != null) ? tr.customer
@@ -137,7 +139,7 @@ export function ScreenDriverNavigate() {
     load();
     const i = setInterval(load, 20000);
     return () => clearInterval(i);
-  }, [orderId, target]);
+  }, [orderId, target, screenActive]);
 
   // Retry everything: GPS, the Maps key and a fresh map (new route request).
   const retry = () => {

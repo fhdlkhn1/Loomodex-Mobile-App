@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Alert } from 'react-native';
-import { LMX, sans, mono } from '../theme';
+import { LMX, sans, mono, gnf } from '../theme';
 import { Icon } from '../Icon';
 import { Button } from '../components';
 import { Sheet, TextArea } from './StaffKit';
@@ -8,7 +8,7 @@ import { driverApi, DeliveryOrder } from '../api/delivery';
 import { friendlyError } from '../api/client';
 import { t } from '../i18n';
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR').replace(/ /g, ' ')} GNF`;
+const fmt = (n: number) => gnf(n || 0);
 
 /**
  * New delivery request for the driver ("awaiting response"): net earnings only, pickup store and

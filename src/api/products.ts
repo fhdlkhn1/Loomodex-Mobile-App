@@ -28,8 +28,14 @@ export interface OfferStore {
   product_count: number;
   categories?: { id: number; name: string; slug: string }[];
   appointment_locations?: string[];
+  /** Readable summary of the business hours (server language), or the old free text. */
   opening_hours?: string;
+  /** Structured weekly hours (null when not configured) — appointments outside them are refused. */
+  hours?: Record<string, { closed: boolean; slots: [string, string][] }> | null;
+  /** Exceptional closures (Y-m-d), sorted by date. */
+  closures?: StoreClosure[];
 }
+export interface StoreClosure { date: string; label?: string }
 
 export interface StoreCase { id: number; ref: string; status: string; status_label: string }
 
@@ -41,12 +47,16 @@ export interface StoreQuote {
   status_label: string; can_order: boolean; order_id: number | null; store_mode: StoreMode | null; answer_note?: string;
 }
 export interface StoreCaseDetail extends StoreCase {
-  type: 'price_request' | 'find_product';
+  type: 'price_request' | 'find_product' | 'appointment';
   store: { id: number; name: string; mode: StoreMode } | null;
   product: { id: number; name: string; image: string | null } | null;
   item_name: string; description: string; qty: number; fulfillment: string; city: string; neighborhood: string;
   comment: string; order_id: number | null; created_at: string; quotes?: StoreQuote[];
+  photo?: string | null; variation?: string; link?: string;
+  /** Unread messages: a number for the customer, per channel for Customer Service. */
+  unread?: number | { customer: number; internal: number };
   appointments?: StoreAppointment[]; appointment_locations?: string[]; opening_hours?: string;
+  hours?: OfferStore['hours']; closures?: StoreClosure[];
 }
 export interface StoreAppointment {
   id: number; case_id: number; location: string; preferred: string; slot: string | null;
@@ -57,7 +67,8 @@ export interface CaseMessage { id: number; mine: boolean; author: string; author
 export const casesApi = {
   mine: () => get<{ cases: StoreCaseDetail[] }>('/cases/mine', true),
   get: (id: number) => get<StoreCaseDetail>(`/cases/${id}`, true),
-  messages: (id: number) => get<{ messages: CaseMessage[] }>(`/cases/${id}/messages`, true),
+  /** after = last message id already shown → only newer messages (live chat polling). */
+  messages: (id: number, after = 0) => get<{ messages: CaseMessage[] }>(`/cases/${id}/messages${after ? `?after=${after}` : ''}`, true),
   send: (id: number, body: string) => post<{ messages: CaseMessage[] }>(`/cases/${id}/messages`, { body }, true),
   answer: (quoteId: number, decision: 'accept' | 'decline', note?: string) => post<StoreCaseDetail>(`/quotes/${quoteId}/answer`, { decision, note }, true),
   /** Mode C: on an existing request (case_id) or directly from a product / store. */

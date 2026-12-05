@@ -74,7 +74,7 @@ export const mono = (weight: number | string = 400): string => {
 
 // Format Guinean Franc: "175 000 GNF"
 export const fr = (n: number): string =>
-  Math.round(n).toLocaleString('fr-FR').replace(/[ ,]/g, ' ');
+  Math.round(n).toLocaleString('fr-FR').replace(/[\s,]/g, ' '); // \s covers NBSP / narrow NBSP (U+202F) from Intl
 
 export const gnf = (n: number): string => fr(n) + ' GNF';
 

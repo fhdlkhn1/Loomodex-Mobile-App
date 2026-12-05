@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, TextInput, Alert, ActivityIndicator, ScrollView, Image } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { LMX, sans, mono } from '../theme';
+import { LMX, sans, mono, gnf } from '../theme';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn, Button } from '../components';
 import { Sheet, Pill } from '../components/StaffKit';
@@ -10,6 +10,10 @@ import { friendlyError } from '../api/client';
 import { csCasesApi, CsQuoteLine } from '../api/csCases';
 import { StoreQuote, StoreAppointment } from '../api/products';
 import { t } from '../i18n';
+import { ErrorState } from '../components/StateViews';
+import { useCaseChat } from '../hooks/useCaseChat';
+import { ChatBubble } from './stores';
+import { storeClosedMessage } from '../storeHours';
 
 /**
  * Customer Service — store requests (Nos offres) in the app, same as the website page /cs-requests/:
@@ -17,7 +21,7 @@ import { t } from '../i18n';
  * quotations with versions, Confirm quotation, appointments and Purchase Authorized.
  */
 
-const fmt = (n: number) => `${Math.round(n || 0).toLocaleString('fr-FR').replace(/ /g, ' ')} GNF`;
+const fmt = (n: number) => gnf(n || 0);
 
 const CASE_STATUS: Record<string, { label: string; color: string }> = {
   received:        { label: 'Reçue',                       color: LMX.accent },
@@ -55,6 +59,8 @@ export function ScreenCsRequests() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const { data, isLoading, refetch, error } = useQuery({ queryKey: ['cs-cases', status, query], queryFn: () => csCasesApi.list({ status, search: query }) });
+  // Back from a request: statuses and unread messages may have changed.
+  useFocusEffect(React.useCallback(() => { refetch(); }, [refetch]));
   const counts = data?.counts ?? {};
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
@@ -72,7 +78,7 @@ export function ScreenCsRequests() {
         </ScrollView>
       </View>
       {isLoading ? <View style={{ paddingVertical: 40 }}><ActivityIndicator color={LMX.brand} /></View>
-      : error ? <Text style={{ padding: 24, textAlign: 'center', color: LMX.rose }}>{friendlyError(error)}</Text>
+      : error && !data ? <ErrorState message={friendlyError(error)} onRetry={() => refetch()} />
       : (
         <View style={{ padding: 16, gap: 10 }}>
           {(data?.cases ?? []).length === 0 && <Text style={{ textAlign: 'center', color: LMX.ink50, padding: 24 }}>{t('Aucune demande ici.')}</Text>}
@@ -88,6 +94,11 @@ export function ScreenCsRequests() {
                 <Text style={{ fontSize: 14, fontFamily: sans(700), color: LMX.ink }}>{c.product?.name || c.item_name || t(TYPE_LABEL[c.type] || c.type)}</Text>
                 <Text style={{ fontSize: 12, color: LMX.ink70 }}>{c.store?.name} · {t(TYPE_LABEL[c.type] || c.type)} · {t('Qté {n}', { n: c.qty })}</Text>
                 <Text style={{ fontSize: 12, color: LMX.ink50 }}>{c.name} · {c.phone}</Text>
+                {typeof c.unread === 'object' && c.unread && (c.unread.customer > 0 || c.unread.internal > 0) && (
+                  <Text style={{ fontSize: 11.5, fontFamily: sans(700), color: LMX.rose }}>
+                    {[c.unread.customer > 0 && t('Client : {n} non lu(s)', { n: c.unread.customer }), c.unread.internal > 0 && t('Représentant : {n} non lu(s)', { n: c.unread.internal })].filter(Boolean).join(' · ')}
+                  </Text>
+                )}
               </Pressable>
             );
           })}
@@ -100,9 +111,9 @@ export function ScreenCsRequests() {
 export function ScreenCsRequest() {
   const nav = useNavigation<any>();
   const caseId: number = useRoute<any>().params?.caseId;
-  const { data: c, refetch, isLoading } = useQuery({ queryKey: ['cs-case', caseId], queryFn: () => csCasesApi.get(caseId), enabled: !!caseId });
+  const { data: c, refetch, isLoading, error } = useQuery({ queryKey: ['cs-case', caseId], queryFn: () => csCasesApi.get(caseId), enabled: !!caseId });
   const [channel, setChannel] = useState<'customer' | 'internal'>('customer');
-  const { data: msgs, refetch: refetchMsgs } = useQuery({ queryKey: ['cs-case-msgs', caseId, channel], queryFn: () => csCasesApi.messages(caseId, channel), enabled: !!caseId, refetchInterval: 5000 });
+  const chat = useCaseChat(`${caseId}:${channel}`, after => csCasesApi.messages(caseId, channel, after), body => csCasesApi.send(caseId, channel, body), !!caseId);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   // Quotation composer
@@ -153,18 +164,23 @@ export function ScreenCsRequest() {
   const send = async () => {
     if (!text.trim()) return;
     setBusy(true);
-    try { await csCasesApi.send(caseId, channel, text.trim()); setText(''); refetchMsgs(); }
+    try { await chat.send(text.trim()); setText(''); }
     catch (e) { Alert.alert(t('Erreur'), friendlyError(e)); }
     finally { setBusy(false); }
   };
 
-  if (isLoading || !c) return <Screen><AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={t('Demande')} /><ActivityIndicator style={{ marginTop: 40 }} color={LMX.brand} /></Screen>;
+  if (isLoading || !c) return (
+    <Screen>
+      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={t('Demande')} />
+      {error ? <ErrorState message={friendlyError(error)} onRetry={() => refetch()} /> : <ActivityIndicator style={{ marginTop: 40 }} color={LMX.brand} />}
+    </Screen>
+  );
   const st = CASE_STATUS[c.status] ?? { label: c.status_label, color: LMX.ink50 };
   const locked = c.status === 'converted' || c.status === 'closed';
 
   return (
     <Screen>
-      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={c.ref} right={<IconBtn icon="refresh" onPress={() => { refetch(); refetchMsgs(); }} />} />
+      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={c.ref} right={<IconBtn icon="refresh" onPress={() => { refetch(); chat.reload(); }} />} />
       <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 30 }}>
         {/* Request */}
         <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 12, gap: 4 }}>
@@ -240,7 +256,7 @@ export function ScreenCsRequest() {
             <Text style={{ fontSize: 12, color: LMX.ink70 }}>{t("Crée la commande du client à partir du devis confirmé (adresse enregistrée du client). Elle attend ensuite « Confirmer la commande ».")}</Text>
             <Button full variant="accent" icon="bag" disabled={busy} onPress={() => Alert.alert(t('Créer la commande'), t('Créer la commande à partir du devis confirmé ?'), [
               { text: t('Annuler'), style: 'cancel' },
-              { text: t('Créer'), onPress: () => run(async () => { const r = await csCasesApi.convert(caseId); Alert.alert(t('Commande créée'), t('Commande #{n} créée.', { n: r.order.number })); }) },
+              { text: t('Créer'), onPress: () => run(async () => { const r = await csCasesApi.convert(caseId); Alert.alert(t('Commande créée'), t('Commande #{n} créée.', { n: r?.order?.number ?? r?.order?.id ?? '' })); }) },
             ])}>{t('Créer la commande')}</Button>
           </View>
         )}
@@ -250,14 +266,9 @@ export function ScreenCsRequest() {
           <Chip label={t('Client ↔ Service client')} on={channel === 'customer'} onPress={() => setChannel('customer')} />
           <Chip label={t('Interne (représentant)')} on={channel === 'internal'} onPress={() => setChannel('internal')} />
         </View>
-        {(msgs?.messages ?? []).map(m => (
-          <View key={m.id} style={{ alignSelf: m.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.mine ? LMX.brand : LMX.surface, borderRadius: 12, padding: 10, borderWidth: m.mine ? 0 : 1, borderColor: LMX.border }}>
-            {!m.mine && <Text style={{ fontSize: 10.5, color: LMX.ink50, fontFamily: sans(600) }}>{m.author}</Text>}
-            <Text style={{ fontSize: 13, color: m.mine ? '#fff' : LMX.ink }}>{m.body}</Text>
-            <Text style={{ fontSize: 10, color: m.mine ? 'rgba(255,255,255,0.75)' : LMX.ink30, alignSelf: 'flex-end', marginTop: 2 }}>{new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
-          </View>
-        ))}
-        {(msgs?.messages ?? []).length === 0 && <Text style={{ fontSize: 12, color: LMX.ink50 }}>{t('Aucun message.')}</Text>}
+        {chat.messages.map(m => <ChatBubble key={m.id} m={m} />)}
+        {chat.loading ? <ActivityIndicator color={LMX.brand} />
+        : chat.messages.length === 0 && <Text style={{ fontSize: 12, color: LMX.ink50 }}>{chat.error ? friendlyError(chat.error) : t('Aucun message.')}</Text>}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TextInput value={text} onChangeText={setText} placeholder={channel === 'customer' ? t('Écrire au client…') : t('Écrire au représentant…')} placeholderTextColor={LMX.ink30} style={{ flex: 1, ...inputStyle }} />
           <Button disabled={busy || !text.trim()} onPress={send} icon="arrowR">{t('Envoyer')}</Button>
@@ -320,10 +331,14 @@ export function ScreenCsRequest() {
       <Sheet visible={!!appt} title={appt?.status === 'requested' ? t('Confirmer le rendez-vous') : t('Reprogrammer')} subtitle={appt ? t('Souhaité : {d}', { d: appt.preferred }) : undefined} onClose={() => setAppt(null)}
         footer={<Button variant="accent" full disabled={busy} onPress={async () => {
           if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(slot.trim())) { Alert.alert(t('Date et heure'), t('Format : AAAA-MM-JJ HH:MM')); return; }
+          const [sd, st] = slot.trim().split(/[ T]/);
+          const closed = storeClosedMessage(c.hours, c.closures, sd, st);
+          if (closed) { Alert.alert(t('Boutique fermée'), closed); return; }
           if (await run(() => csCasesApi.appointment(appt!.id, { action: appt!.status === 'requested' ? 'confirm' : 'reschedule', slot: slot.trim().replace('T', ' '), location: apptLoc, note: apptNote }), t('Le client a été notifié.'))) setAppt(null);
         }}>{t('Enregistrer')}</Button>}>
         <View style={{ gap: 8 }}>
           <TextInput value={slot} onChangeText={setSlot} placeholder="2026-12-05 10:00" placeholderTextColor={LMX.ink30} style={inputStyle} />
+          {!!c.opening_hours && <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t('Horaires : {h}', { h: c.opening_hours })}</Text>}
           {locations.length > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {locations.map(l => <Chip key={l} label={l} on={apptLoc === l} onPress={() => setApptLoc(l)} />)}

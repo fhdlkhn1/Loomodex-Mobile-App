@@ -51,7 +51,12 @@ async function findDriverOrder(id: number): Promise<DeliveryOrder | null> {
  *   driver    → DriverOrder {order}               (Driver when unassigned / not found)
  */
 export async function openNotificationTarget(nav: Nav, data: NotificationData, userRoles?: string[]): Promise<void> {
-  const type = String(data?.type ?? '');
+  // Push payloads (content.data) carry the notification's data without its `type` (only the
+  // inbox row has it), so infer it from the fields each kind of notice sends.
+  const type = String(data?.type ?? (
+    data?.case_id ? 'store_case'
+    : (data?.screen === 'Finance' || data?.screen === 'Accountant') ? 'finance'
+    : ''));
   let role: AppRole = normalizeRole(data?.role) ?? appRoleFor(userRoles);
   // Admins only get the in-app "new order" notice — it is about the CS review queue.
   if (!data?.role && role === 'customer' && userRoles?.includes('administrator')

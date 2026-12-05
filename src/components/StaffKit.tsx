@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Modal, ScrollView, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LMX, sans, mono } from '../theme';
+import { LMX, sans, mono, fr } from '../theme';
 import { Icon, IconName } from '../Icon';
 import type { LogisticsDriver, AuditEntry } from '../api/delivery';
 import { DRIVER_STATE_COLOR, driverMapState, hasPosition } from './DriversMap';
@@ -129,7 +129,7 @@ export function AmountRow({ label, amount, bold, color }: { label: string; amoun
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 3 }}>
       <Text style={{ flex: 1, fontSize: bold ? 13 : 12, fontFamily: bold ? sans(700) : sans(400), color: LMX.ink70 }}>{label}</Text>
-      <Text style={{ fontSize: bold ? 14 : 12.5, fontFamily: mono(bold ? 700 : 500), color: color ?? LMX.ink }}>{Math.round(amount).toLocaleString('fr-FR').replace(/[  ,]/g, ' ')} GNF</Text>
+      <Text style={{ fontSize: bold ? 14 : 12.5, fontFamily: mono(bold ? 700 : 500), color: color ?? LMX.ink }}>{fr(amount)} GNF</Text>
     </View>
   );
 }

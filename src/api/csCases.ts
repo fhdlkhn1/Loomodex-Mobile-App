@@ -15,7 +15,7 @@ export const csCasesApi = {
   list: (f: { status?: string; search?: string; type?: string } = {}) => get<CsCasesList>(`/cs/cases${qs(f)}`, true),
   /** Full case for CS: quotes + proposals + appointments + history. */
   get: (id: number) => get<StoreCaseDetail & { name: string; phone: string; history?: any[]; role: string }>(`/cases/${id}`, true),
-  messages: (id: number, channel: 'customer' | 'internal') => get<{ messages: CaseMessage[] }>(`/cases/${id}/messages?channel=${channel}`, true),
+  messages: (id: number, channel: 'customer' | 'internal', after = 0) => get<{ messages: CaseMessage[] }>(`/cases/${id}/messages?channel=${channel}${after ? `&after=${after}` : ''}`, true),
   send: (id: number, channel: 'customer' | 'internal', body: string) => post<{ messages: CaseMessage[] }>(`/cases/${id}/messages`, { channel, body }, true),
   setStatus: (id: number, status: string, note?: string) => post(`/cs/cases/${id}/status`, { status, note }, true),
   sendQuote: (id: number, d: { lines: CsQuoteLine[]; delivery_fee: number; valid_until?: string; timing?: string; notes?: string }) => post(`/cs/cases/${id}/quote`, d, true),

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, ActivityIndicator, Alert, TextInput } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WebView } from 'react-native-webview';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,12 +16,11 @@ import { checkoutApi, DeliveryZone, DeliveryQuote } from '../api/checkout';
 import { FeeBreakdown, Notice } from '../components/FeeBreakdown';
 import { configApi } from '../api/config';
 import { LocationPicker, LatLng } from '../components/LocationPicker';
-import { get } from '../api/client';
 import { profileApi } from '../api/profile';
 import { useCart, Cart, CartItem } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { ordersApi } from '../api/orders';
-import { friendlyError } from '../api/client';
+import { get, friendlyError } from '../api/client';
 import { ImageViewer } from '../components/ImageViewer';
 import { ProductVideo } from '../components/ProductVideo';
 import { PhoneInput, toE164 } from '../components/PhoneInput';
@@ -794,6 +793,7 @@ export function ScreenCheckout() {
   const route = useRoute<any>();
   const { user, isLoggedIn } = useAuth();
   const { cart: realCart, clearCart, applyCoupon, removeCoupon, isGuest } = useCart();
+  const qc = useQueryClient();
   // "Commander" from a confirmed quotation (Nos offres, mode B): the approved lines and prices
   // replace the cart; the server rebuilds them from the quotation (quote_id), never from the app.
   const quoteOrder: { id: number; ref?: string; lines: { product_id: number | null; name: string; qty: number; unit_price: number; subtotal: number }[] } | undefined = route.params?.quoteOrder;
@@ -944,6 +944,8 @@ export function ScreenCheckout() {
   const placeOrder = async () => {
     // Guests are allowed — no login gate. Order goes through the guest endpoint.
     if (cart.items.length === 0) { Alert.alert(t('Panier vide')); return; }
+    // A quotation is ordered from the customer's account (the guest endpoint ignores quote_id).
+    if (quoteOrder && !isLoggedIn) { nav.navigate('SignIn'); return; }
     if (quoteBlocking) return;
     if (!region) { Alert.alert(t('Localisation requise'), t("Indiquez si vous êtes en Guinée ou à l'étranger.")); return; }
     // A phone field holding only the country code (e.g. "+224") is still empty.
@@ -1004,6 +1006,11 @@ export function ScreenCheckout() {
       }
 
       if (!quoteOrder) await clearCart();
+      else {
+        // The request is now "Ordered": no second "Commander" from a stale screen.
+        qc.invalidateQueries({ queryKey: ['my-request'] });
+        qc.invalidateQueries({ queryKey: ['my-requests'] });
+      }
       if (res.pay_url) {
         // Card / online payment — complete via the website gateway in a WebView
         setPaidOrder({ id: res.order.id, number: res.order.number });

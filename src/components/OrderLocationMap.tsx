@@ -8,6 +8,7 @@ import { ordersApi, OrderTracking } from '../api/orders';
 import { configApi } from '../api/config';
 import type { DeliveryOrder } from '../api/delivery';
 import { t } from '../i18n';
+import { useScreenActive } from '../hooks/useScreenActive';
 
 /** Statuses where the parcel has left the store (route goes to the customer). */
 const PICKED_UP = ['out-delivery', 'driver-arrived', 'otp-pending', 'otp-verified', 'completed'];
@@ -83,13 +84,16 @@ export function OrderLocationMap({ orderId, viewer, fallback, status, height = 2
 
   const p = computePins(viewer, track, fallback, status);
   const finished = FINISHED.includes(p.status);
+  // Polls only while the screen showing the map is visible and the app is in the foreground.
+  const screenActive = useScreenActive();
 
   useEffect(() => {
+    if (!screenActive) return;
     load();
     if (finished) return;
     const i = setInterval(load, pollMs);
     return () => clearInterval(i);
-  }, [load, pollMs, finished]);
+  }, [load, pollMs, finished, screenActive]);
 
   const key = mapsKey || track?.maps_key || '';
 

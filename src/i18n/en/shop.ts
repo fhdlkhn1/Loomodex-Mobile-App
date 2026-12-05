@@ -387,6 +387,20 @@ const dict: Record<string, string> = {
   "Téléphone de l'acheteur *": "Buyer's phone *",
   "Le destinataire est la même personne que l'acheteur": "The recipient is the same person as the buyer",
   "Nom complet du destinataire *": "Recipient's full name *",
+  // ── Store requests: chat, unread, business hours (audit Dec 2026) ──
+  "Client : {n} non lu(s)": "Customer: {n} unread",
+  "Représentant : {n} non lu(s)": "Representative: {n} unread",
+  "Boutique fermée": "Store closed",
+  "Horaires : {h}": "Opening hours: {h}",
+  "Heure": "Time",
+  "Indiquez l'heure au format HH:MM.": "Enter the time as HH:MM.",
+  "Fermé le {d}": "Closed on {d}",
+  "{n} nouveau(x) message(s)": "{n} new message(s)",
+  "Vous avez refusé ce devis. Le service client peut vous envoyer une nouvelle version.": "You declined this quotation. Customer Service can send you a new version.",
+  "Pièce jointe": "Attachment",
+  "La boutique est exceptionnellement fermée le {d}. Choisissez une autre date.": "The store is exceptionally closed on {d}. Please choose another date.",
+  "La boutique est fermée le {d}. Choisissez une autre date.": "The store is closed on {d}. Please choose another date.",
+  "Cet horaire est en dehors des heures d'ouverture. Le {d}, la boutique est ouverte : {h}.": "This time is outside opening hours. On {d}, the store is open: {h}.",
 };
 
 export default dict;

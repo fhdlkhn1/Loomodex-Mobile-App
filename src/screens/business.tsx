@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, Alert, TextInput, Linking, Platform, RefreshControl, AppState } from 'react-native';
 import * as Location from 'expo-location';
@@ -32,6 +33,7 @@ import { quoteLineLabel } from '../components/FeeBreakdown';
 import { notifyInputFocus } from '../hooks/useKeyboardScroll';
 import { DeliveryCodeVerify } from '../components/DeliveryCodeVerify';
 import { NavigateButton, navTargetFor, navProblem, NavProblemBox } from './driverNav';
+import { useScreenActive } from '../hooks/useScreenActive';
 
 function Chart() {
   const pts = [10, 18, 12, 28, 22, 40, 32, 46, 38, 52, 44, 58];
@@ -120,7 +122,9 @@ export function ScreenSeller() {
 
   const ok        = !!data && !error;
   const orders    = (data?.recent_orders ?? []) as Order[];
-  const storeName = user?.store?.name || t('Ma boutique');
+  // auth's user.store is Dokan-only (null under WCFM): read the name from /vendor/store.
+  const { data: storeInfo } = useQuery({ queryKey: ['vendor-store-name'], queryFn: () => vendorApi.store(), staleTime: 10 * 60 * 1000 });
+  const storeName = user?.store?.name || storeInfo?.name || t('Ma boutique');
   const newOrders = data?.new_orders ?? 0;
   const noRoute   = isApiError(error) && error.status === 404 && error.code === 'rest_no_route';
   const openWebDashboard = () => Linking.openURL(`${SITE_ORIGIN}/store-manager/`).catch(() => {});
@@ -435,10 +439,17 @@ export function ScreenVendorEditProduct() {
   const route = useRoute<any>();
   const product: ApiProduct = route.params?.product;
   const [name, setName]               = useState(decodeEntities(product?.name ?? ''));
-  const [description, setDescription] = useState(decodeEntities(product?.description ?? ''));
-  const [price, setPrice]             = useState(String(Math.round(product?.price ?? 0)));
+  const initialDescription = decodeEntities(product?.description ?? '');
+  const [description, setDescription] = useState(initialDescription);
+  // The field edits the regular price (the server sets regular_price); price is the sale price
+  // while a promotion runs, so seeding from it would overwrite the regular price with the sale one.
+  const initialPrice = String(Math.round((product?.regular_price || product?.price) ?? 0));
+  const [price, setPrice]             = useState(initialPrice);
   const [stock, setStock]             = useState('');
   const [published, setPublished]     = useState(true);
+  // The product list does not say whether a product is a draft / pending review: the status is
+  // sent only when the seller touches the switch, so saving never re-publishes a draft.
+  const [statusTouched, setStatusTouched] = useState(false);
   const [bulky, setBulky]             = useState(!!product?.bulky);
   // Each slot is an existing image (has id) or a newly picked one (uri only, uploaded on save)
   const [slots, setSlots] = useState<{ id?: number; uri: string }[]>(
@@ -476,9 +487,12 @@ export function ScreenVendorEditProduct() {
       if (video.local) setVideo({ url: videoFields.video_url, id: videoFields.video_id });
       setProgress(t('Enregistrement…'));
       await post(`/vendor/products/${product.id}/update`, {
-        name, description, price: p,
+        name,
+        // The list sends the description without its formatting: only an edited one is saved back.
+        ...(description !== initialDescription ? { description } : {}),
+        ...(price !== initialPrice ? { price: p } : {}),
         stock: stock ? parseInt(stock, 10) : undefined,
-        status: published ? 'publish' : 'draft',
+        ...(statusTouched ? { status: published ? 'publish' : 'draft' } : {}),
         bulky,
         image_ids, // full ordered set; empty clears all
         ...videoFields, // video_url '' clears the video
@@ -525,7 +539,7 @@ export function ScreenVendorEditProduct() {
             <Text style={{ fontSize: 13, fontFamily: sans(600) }}>{t('Publié')}</Text>
             <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{t('Visible par les clients')}</Text>
           </View>
-          <Pressable onPress={() => setPublished(v => !v)}>
+          <Pressable onPress={() => { setPublished(v => !v); setStatusTouched(true); }}>
             <View style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: published ? LMX.emerald : LMX.ink10, justifyContent: 'center' }}>
               <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', marginLeft: published ? 20 : 2 }} />
             </View>
@@ -615,11 +629,12 @@ export function ScreenVendorOrder() {
   }, [orderId]);
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
   const waitingForPickup = !!order && ['ready-dispatch', 'packed', 'assigned-driver'].includes(order.status);
+  const screenActive = useScreenActive();
   useEffect(() => {
-    if (!waitingForPickup) return;
+    if (!waitingForPickup || !screenActive) return;
     const id = setInterval(refresh, 20000);
     return () => clearInterval(id);
-  }, [waitingForPickup, refresh]);
+  }, [waitingForPickup, refresh, screenActive]);
 
   if (!order) {
     return (
@@ -1789,15 +1804,16 @@ export function ScreenDriverOrder() {
   // Before pickup: re-read the order so the pickup code appears and the screen switches to
   // the customer route as soon as the store verifies the code.
   // On the way: also re-read it, so a delivery forced by logistics shows up here.
+  const screenActive = useScreenActive();
   useEffect(() => {
-    if (!beforePickup && !active) return;
+    if ((!beforePickup && !active) || !screenActive) return;
     const i = setInterval(refreshOrder, 20000);
     return () => clearInterval(i);
-  }, [beforePickup, active, refreshOrder]);
+  }, [beforePickup, active, refreshOrder, screenActive]);
 
   // Poll the customer's shared live location so the driver can navigate to them
   useEffect(() => {
-    if (!orderId || finished) return;
+    if (!orderId || finished || !screenActive) return;
     const load = () => ordersApi.tracking(orderId)
       .then(t => {
         // Prefer the customer's live shared location; fall back to the exact pin from checkout
@@ -1810,7 +1826,7 @@ export function ScreenDriverOrder() {
     load();
     const i = setInterval(load, 20000);
     return () => clearInterval(i);
-  }, [orderId, finished]);
+  }, [orderId, finished, screenActive]);
 
   // Driver's own live GPS — drives the in-app map AND keeps broadcasting to logistics.
   const tracking = beforePickup || active;
