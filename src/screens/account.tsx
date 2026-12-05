@@ -378,7 +378,7 @@ function LanguageSheet({ visible, onClose }: { visible: boolean; onClose: () => 
 
 export function ScreenAccount() {
   const nav = useNavigation<any>();
-  const { user, isLoggedIn, logout, isVendor, isDriver, isLogistics, isSupport, isAdmin } = useAuth();
+  const { user, isLoggedIn, logout, isVendor, isDriver, isLogistics, isSupport, isAdmin, isRep, isAccountant, isPromoter } = useAuth();
   const isPartner = isLoggedIn && !!user?.roles?.includes('logistics_partner');
   const [loggingOut, setLoggingOut] = useState(false);
   const [langSheet, setLangSheet] = useState(false);
@@ -482,15 +482,18 @@ export function ScreenAccount() {
       <LanguageSheet visible={langSheet} onClose={() => setLangSheet(false)} />
 
       {/* Business tools — each row gated to the matching role */}
-      {(isVendor || isDriver || isLogistics || isPartner || isSupport || isAdmin) && (
+      {(isVendor || isDriver || isLogistics || isPartner || isSupport || isAdmin || isRep || isAccountant || isPromoter) && (
         <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
           <Text style={{ fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600), marginBottom: 8 }}>{t('Outils professionnels')}</Text>
           <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, overflow: 'hidden' }}>
             {(isVendor || isAdmin)    && <SettingRow icon="chart"  label={t('Tableau de bord vendeur')}  sub={t('Ventes, commandes, produits')} onPress={() => nav.navigate('Seller')} />}
             {(isDriver || isAdmin)    && <SettingRow icon="bike"   label={t('Tableau de bord livreur')}  sub={t('Mes livraisons assignées')}   onPress={() => nav.navigate('Driver')} />}
             {(isSupport || isAdmin)   && <SettingRow icon="headset" label={t('Support client')}          sub={t('Confirmer / rejeter commandes')} onPress={() => nav.navigate('CS')} />}
-            {(isLogistics || isAdmin) && <SettingRow icon="truck"  label={t('Opérations logistique')}   sub={t('Assigner les livreurs')}       onPress={() => nav.navigate('Logistics')} last={!isPartner} />}
-            {isPartner && <SettingRow icon="truck" label={t('Partenaire logistique')} sub={t('Commandes et livreurs de votre société')} onPress={() => nav.navigate('Partner')} last />}
+            {(isLogistics || isAdmin) && <SettingRow icon="truck"  label={t('Opérations logistique')}   sub={t('Assigner les livreurs')}       onPress={() => nav.navigate('Logistics')} last={!isPartner && !isRep && !isAccountant && !isAdmin && !isPromoter} />}
+            {isPartner && <SettingRow icon="truck" label={t('Partenaire logistique')} sub={t('Commandes et livreurs de votre société')} onPress={() => nav.navigate('Partner')} last={!isRep && !isAccountant && !isAdmin && !isPromoter} />}
+            {(isRep || isAdmin)        && <SettingRow icon="tag"   label={t('Représentant boutique')} sub={t('Mes produits et demandes')} onPress={() => nav.navigate('Rep')} last={!isAccountant && !isAdmin && !isPromoter} />}
+            {(isAccountant || isAdmin) && <SettingRow icon="chart" label={t('Comptabilité')} sub={t('Aperçu, dépôts et soldes')} onPress={() => nav.navigate('Accountant')} last={!isPromoter} />}
+            {isPromoter && <SettingRow icon="wallet" label={t('Mes gains')} sub={t('Mon code, mes commissions et paiements')} onPress={() => nav.navigate('Finance')} last />}
           </View>
         </View>
       )}
@@ -509,7 +512,7 @@ export function ScreenAccount() {
       </View>
 
       {/* Delete account (App Store requirement) — customers & vendors only */}
-      {!isDriver && !isLogistics && !isSupport && !isAdmin && (
+      {!isDriver && !isLogistics && !isSupport && !isAdmin && !isRep && !isAccountant && (
         <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16 }}>
           <Pressable
             onPress={() => Alert.alert(

@@ -11,6 +11,8 @@ import { Sheet, TextArea, Pill, ErrorBanner } from '../components/StaffKit';
 import { friendlyError } from '../api/client';
 import { financeApi, FinanceMe, FinanceProfile, LedgerEntry, LedgerStatus, SellerPlan } from '../api/finance';
 import { t } from '../i18n';
+import { useQueryClient } from '@tanstack/react-query';
+import { PromoterSection } from './promoter';
 
 /**
  * "Mes finances" — sellers, Loomodex drivers, logistics partner managers, field agents and influencers.
@@ -175,6 +177,7 @@ function EntryRow({ e, first, children }: { e: LedgerEntry; first: boolean; chil
 
 export function ScreenFinance() {
   const nav = useNavigation<any>();
+  const qc = useQueryClient();
   const [me, setMe]             = useState<FinanceMe | null>(null);
   const [idx, setIdx]           = useState(0);
   const [entries, setEntries]   = useState<LedgerEntry[]>([]);
@@ -215,12 +218,14 @@ export function ScreenFinance() {
     try {
       const m = await financeApi.me();
       setMe(m);
+      // Field agent / influencer code card reloads with the screen.
+      qc.invalidateQueries({ queryKey: ['promoter'] });
       const p = m.profiles[Math.min(idx, Math.max(0, m.profiles.length - 1))];
       await loadEntries(p, tab);
       setError(null);
     } catch (e) { setError(friendlyError(e)); }
     finally { setLoad(false); setRefreshing(false); }
-  }, [idx, tab, loadEntries]);
+  }, [idx, tab, loadEntries, qc]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -284,7 +289,7 @@ export function ScreenFinance() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={LMX.brand} />}>
-      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={t('Mes finances')} right={<IconBtn icon="refresh" onPress={() => { setLoad(true); load(); }} />} />
+      <AppBar left={nav.canGoBack() ? <IconBtn icon="chevL" onPress={() => nav.goBack()} /> : <View style={{ width: 38 }} />} title={t('Mes finances')} right={<IconBtn icon="refresh" onPress={() => { setLoad(true); load(); }} />} />
       {loading && !me ? (
         <View style={{ paddingTop: 40 }}><ActivityIndicator color={LMX.brand} size="large" /></View>
       ) : error && !me ? (
@@ -327,6 +332,9 @@ export function ScreenFinance() {
               <Text style={{ fontSize: 10.5, color: '#fff', opacity: 0.6 }}>{t('Seul un dépôt vérifié par le comptable réduit le montant à reverser. Vos gains ne sont jamais déduits de cet argent.')}</Text>
             </View>
           )}
+
+          {/* Field agent / influencer: code card + recruited sellers / orders with the code */}
+          {(profile.party_type === 'agent' || profile.party_type === 'influencer') && <PromoterSection kind={profile.party_type} />}
 
           {/* My earnings */}
           <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 16, gap: 12 }}>

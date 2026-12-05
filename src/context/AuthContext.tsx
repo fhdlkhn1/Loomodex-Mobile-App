@@ -21,6 +21,12 @@ interface AuthState {
   isPartner: boolean;
   isSupport: boolean;
   isAdmin: boolean;
+  /** Store representative (lmx_representative). */
+  isRep: boolean;
+  /** Accountant (lmx_accountant). */
+  isAccountant: boolean;
+  /** Field agent (lmx_field_agent) or influencer (lmx_influencer). */
+  isPromoter: boolean;
 }
 
 interface RegisterData {
@@ -111,9 +117,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isPartner  = hasRole('logistics_partner');
   const isSupport  = hasRole('customer_support');
   const isAdmin    = hasRole('administrator');
+  const isRep      = hasRole('lmx_representative');
+  const isAccountant = hasRole('lmx_accountant');
+  const isPromoter = hasRole('lmx_field_agent', 'lmx_influencer');
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, claimOrder, logout, refreshUser, setUser, isLoggedIn, isVendor, isDriver, isLogistics, isPartner, isSupport, isAdmin }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, claimOrder, logout, refreshUser, setUser, isLoggedIn, isVendor, isDriver, isLogistics, isPartner, isSupport, isAdmin, isRep, isAccountant, isPromoter }}>
       {children}
     </AuthContext.Provider>
   );

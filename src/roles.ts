@@ -13,11 +13,15 @@ export function staffHomeRoute(roles?: string[]): string | null {
   if (r.includes('logistics_manager')) return 'Logistics';
   if (r.includes('customer_support'))  return 'CS';
   if (r.some(x => ['seller', 'dokandar', 'vendor', 'wcfm_vendor'].includes(x))) return 'Seller';
+  if (r.includes('lmx_representative')) return 'Rep';
+  if (r.includes('lmx_accountant'))     return 'Accountant';
+  // Field agents and influencers: "Mes gains" (code card + earnings) is their home.
+  if (r.includes('lmx_field_agent') || r.includes('lmx_influencer')) return 'Finance';
   return null;
 }
 
 /** Which bottom tab bar a signed-in user gets. Customers (and guests) get the shop bar. */
-export type AppRole = 'customer' | 'vendor' | 'driver' | 'logistics' | 'partner' | 'support';
+export type AppRole = 'customer' | 'vendor' | 'driver' | 'logistics' | 'partner' | 'support' | 'rep' | 'accountant' | 'promoter';
 
 const HOME_ROLE: Record<string, AppRole> = {
   Driver: 'driver',
@@ -25,6 +29,9 @@ const HOME_ROLE: Record<string, AppRole> = {
   Logistics: 'logistics',
   CS: 'support',
   Seller: 'vendor',
+  Rep: 'rep',
+  Accountant: 'accountant',
+  Finance: 'promoter',
 };
 
 /** Role from the WordPress roles — same priority as staffHomeRoute(). */
@@ -41,6 +48,9 @@ export const ROLE_HOME: Record<AppRole, string> = {
   logistics: 'Logistics',
   partner: 'Partner',
   support: 'CS',
+  rep: 'Rep',
+  accountant: 'Accountant',
+  promoter: 'Finance',
 };
 
 /**
@@ -64,6 +74,15 @@ export function normalizeRole(role?: string | null): AppRole | null {
     case 'cs':
     case 'support':
     case 'customer_support':  return 'support';
+    case 'rep':
+    case 'representative':
+    case 'lmx_representative': return 'rep';
+    case 'accountant':
+    case 'lmx_accountant':    return 'accountant';
+    case 'agent':
+    case 'lmx_field_agent':
+    case 'influencer':
+    case 'lmx_influencer':    return 'promoter';
     default:                  return null;
   }
 }

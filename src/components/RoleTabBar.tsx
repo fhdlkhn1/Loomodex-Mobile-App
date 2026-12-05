@@ -53,6 +53,24 @@ const ROLE_TABS: Record<AppRole, Tab[]> = {
     { route: 'Notifications', icon: 'bell',    label: 'Notifications', badge: 'notifications' },
     { route: 'Account',       icon: 'user',    label: 'Compte' },
   ],
+  rep: [
+    { route: 'Rep',           icon: 'tag',  label: 'Mes produits' },
+    { route: 'RepRequests',   icon: 'msg',  label: 'Demandes' },
+    { route: 'Notifications', icon: 'bell', label: 'Notifications', badge: 'notifications' },
+    { route: 'Account',       icon: 'user', label: 'Compte' },
+  ],
+  promoter: [
+    { route: 'Finance',       icon: 'wallet', label: 'Mes gains' },
+    { route: 'Notifications', icon: 'bell',   label: 'Notifications', badge: 'notifications' },
+    { route: 'Account',       icon: 'user',   label: 'Compte' },
+  ],
+  accountant: [
+    { route: 'Accountant',         icon: 'chart',  label: 'Aperçu' },
+    { route: 'AccountantDeposits', icon: 'money',  label: 'Dépôts' },
+    { route: 'AccountantBalances', icon: 'wallet', label: 'Soldes' },
+    { route: 'Notifications',      icon: 'bell',   label: 'Notifications', badge: 'notifications' },
+    { route: 'Account',            icon: 'user',   label: 'Compte' },
+  ],
 };
 
 /**
@@ -80,6 +98,7 @@ const ACTIVE_ALIAS: Record<string, string> = {
   VendorStore: 'Seller',
   DriverOrder: 'Driver', DriverNavigate: 'Driver',
   DriverLocate: 'Logistics', LogisticsPartners: 'Logistics', PartnerLedger: 'Partner',
+  RepRequest: 'RepRequests',
 };
 
 /**
@@ -94,6 +113,8 @@ const ADMIN_ROUTE_ROLE: Record<string, AppRole> = {
   LogisticsPartners: 'logistics', DriverLocate: 'logistics',
   Partner: 'partner', PartnerDriversMap: 'partner', PartnerIncidents: 'partner',
   CS: 'support',
+  Rep: 'rep', RepRequests: 'rep', RepRequest: 'rep',
+  Accountant: 'accountant', AccountantDeposits: 'accountant', AccountantBalances: 'accountant',
 };
 
 export function useTabRole(routeName: string): AppRole {

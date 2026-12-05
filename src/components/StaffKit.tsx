@@ -175,7 +175,7 @@ export function DriverPickerSheet({ visible, title, subtitle, drivers, loading, 
 
 /** "22/10/2026 14:05" from a MySQL datetime ("2026-10-22 14:05:33") — shown as stored (site time). */
 export function fmtDateTime(mysql?: string | null): string {
-  const m = /^(d{4})-(d{2})-(d{2})[ T](d{2}):(d{2})/.exec(mysql || '');
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(mysql || '');
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : (mysql || '');
 }
 

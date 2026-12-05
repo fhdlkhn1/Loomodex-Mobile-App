@@ -24,7 +24,7 @@ import { AppointmentDateTimePicker, StoreHoursCard } from '../components/StoreHo
 
 const fmt = (n: number) => gnf(n || 0);
 
-const CASE_STATUS: Record<string, { label: string; color: string }> = {
+export const CASE_STATUS: Record<string, { label: string; color: string }> = {
   received:        { label: 'Reçue',                       color: LMX.accent },
   under_review:    { label: 'En cours de traitement',      color: LMX.brand },
   info_required:   { label: 'Informations demandées',      color: LMX.rose },
@@ -33,16 +33,16 @@ const CASE_STATUS: Record<string, { label: string; color: string }> = {
   closed:          { label: 'Clôturée',                    color: LMX.ink50 },
   converted:       { label: 'Commandée',                   color: LMX.emerald },
 };
-const QUOTE_STATUS: Record<string, string> = {
+export const QUOTE_STATUS: Record<string, string> = {
   sent: 'En attente du client', accepted: 'Accepté — à confirmer', declined: 'Refusé', confirmed: 'Confirmé',
   superseded: 'Remplacé', ordered: 'Commandé', submitted: 'Proposition à vérifier', reviewed: 'Proposition vérifiée',
 };
 const APPT_STATUS: Record<string, string> = { requested: 'Demandé', confirmed: 'Confirmé', cancelled: 'Annulé', attended: 'Effectué', no_show: 'Absent' };
-const COSTS: Record<string, string> = {
+export const COSTS: Record<string, string> = {
   purchase: "Prix d'achat", transport_origin: 'Transport (pays source)', inspection: 'Inspection', packaging: 'Emballage',
   shipping: 'Expédition', insurance: 'Assurance', guinea_costs: 'Frais en Guinée',
 };
-const TYPE_LABEL: Record<string, string> = { price_request: 'Demande de prix', find_product: 'Recherche de produit', appointment: 'Rendez-vous' };
+export const TYPE_LABEL: Record<string, string> = { price_request: 'Demande de prix', find_product: 'Recherche de produit', appointment: 'Rendez-vous' };
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (

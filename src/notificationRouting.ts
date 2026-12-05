@@ -49,6 +49,9 @@ async function findDriverOrder(id: number): Promise<DeliveryOrder | null> {
  *   logistics → LogisticsIncidents for incident_*, else Logistics
  *   partner   → PartnerIncidents for incident_*, PartnerLedger for remittance_*, else Partner
  *   driver    → DriverOrder {order}               (Driver when unassigned / not found)
+ *   rep       → RepRequest {caseId}               (RepRequests without a request)
+ *   accountant → AccountantDeposits
+ *   promoter (field agent / influencer) → Finance (code card + earnings)
  */
 export async function openNotificationTarget(nav: Nav, data: NotificationData, userRoles?: string[]): Promise<void> {
   // Push payloads (content.data) carry the notification's data without its `type` (only the
@@ -66,16 +69,16 @@ export async function openNotificationTarget(nav: Nav, data: NotificationData, u
   const orderId = orderIdOf(data);
   const isIncident = type.startsWith('incident');
 
-  // Accountants have no finance desk in the app: their notices stay in the list.
-  if (data?.role === 'accountant') { nav.navigate('Notifications'); return; }
+  // Accountant notices (deposit to verify, payment confirmed / disputed, plan request): the deposits desk.
+  if (data?.role === 'accountant' || (type === 'finance' && role === 'accountant' && !data?.role)) { nav.navigate('AccountantDeposits'); return; }
   // Deposits verified, payments recorded / settled: every beneficiary role opens "Mes finances".
   if (type === 'finance') { nav.navigate('Finance'); return; }
   // Store requests / quotations (created, messages, proposals, quotations, appointments): the customer
-  // opens his request, Customer Service the CS request screen. Store representatives work on the
-  // website only — they stay on the notification list.
+  // opens his request, Customer Service the CS request screen, the store representative his request.
   if (type === 'store_case') {
     const caseId = Number(data?.case_id);
-    if (data?.role === 'rep' || !caseId) { nav.navigate('Notifications'); return; }
+    if (data?.role === 'rep' || role === 'rep') { nav.navigate(caseId ? 'RepRequest' : 'RepRequests', caseId ? { caseId } : undefined); return; }
+    if (!caseId) { nav.navigate('Notifications'); return; }
     if (role === 'support') { nav.navigate('CsRequest', { caseId }); return; }
     if (role === 'customer' || data?.role === 'customer' || data?.screen === 'MyRequest') { nav.navigate('MyRequest', { caseId }); return; }
   }
@@ -105,6 +108,18 @@ export async function openNotificationTarget(nav: Nav, data: NotificationData, u
       if (isIncident) nav.navigate('PartnerIncidents');
       else if (type.startsWith('remittance')) nav.navigate('PartnerLedger');
       else nav.navigate('Partner');
+      return;
+
+    case 'rep':
+      nav.navigate('RepRequests');
+      return;
+
+    case 'accountant':
+      nav.navigate('AccountantDeposits');
+      return;
+
+    case 'promoter':
+      nav.navigate('Finance');
       return;
 
     case 'driver': {

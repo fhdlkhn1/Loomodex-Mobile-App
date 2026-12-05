@@ -60,6 +60,21 @@ export interface FinanceMe {
   support_whatsapp?: string;
 }
 export interface SellerPlan { key: string; label: string; price: number; commission: number }
+/** Field agent: his code, seller registration link and the sellers he recruited (plugin finance/codes.php). */
+export interface AgentInfo {
+  code: string;
+  /** Percentage of Loomodex's commission (and of plan subscriptions) earned by the agent. */
+  rate: number;
+  registration_link: string;
+  sellers: { id: number; name: string; plan: { key: string; label: string; commission: number; expires?: string } | null; linked_at: string; sales: number; orders: number; my_commission: number }[];
+}
+/** Influencer: his promo code and the orders placed with it. */
+export interface InfluencerInfo {
+  code: string;
+  /** Percentage of Loomodex's product commission earned on orders using the code. */
+  rate: number;
+  orders: { id: number; number: string; date: string; status: string; commission: number }[];
+}
 export interface PlanRequestResult { ok: boolean; plan: string; months: number; total: number; whatsapp_url: string; message: string }
 
 /** Multipart POST with text fields and an optional local file (proof photo / PDF). */
@@ -108,6 +123,8 @@ export const financeApi = {
     postForm<{ success: boolean; entry: LedgerEntry }>('/finance/deposits', d, file),
   confirmPayment: (id: number) => post<{ success: boolean; entry: LedgerEntry }>(`/finance/payments/${id}/confirm`, {}, true),
   planRequest: (plan: string, months = 1) => post<PlanRequestResult>('/finance/plan-request', { plan, months }, true),
+  agent: () => get<AgentInfo>('/finance/agent', true),
+  influencer: () => get<InfluencerInfo>('/finance/influencer', true),
   disputePayment: (id: number, amount_received: number, comment: string) =>
     post<{ success: boolean; entry: LedgerEntry }>(`/finance/payments/${id}/dispute`, { amount_received, comment }, true),
 };

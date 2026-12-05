@@ -23,6 +23,8 @@ import { ScreenFinance } from './screens/finance';
 import { ScreenCsNewOrder } from './screens/csOrder';
 import { ScreenZonesModule } from './screens/zones';
 import { ScreenCsRequests, ScreenCsRequest } from './screens/csRequests';
+import { ScreenRep, ScreenRepRequests, ScreenRepRequest } from './screens/rep';
+import { ScreenAccountant, ScreenAccountantDeposits, ScreenAccountantBalances } from './screens/accountant';
 import { ScreenOfferStores, ScreenOfferStore, ScreenStoreRequest, ScreenMyRequests, ScreenMyRequest } from './screens/stores';
 import { ScreenWallet, ScreenWalletTopup } from './screens/wallet';
 import { ScreenHelp } from './screens/support';
@@ -172,6 +174,12 @@ export function RootNavigator() {
       <Stack.Screen name="ZonesModule" component={ScreenZonesModule} />
       <Stack.Screen name="CsRequests" component={ScreenCsRequests} />
       <Stack.Screen name="CsRequest" component={ScreenCsRequest} />
+      <Stack.Screen name="Rep" component={ScreenRep} />
+      <Stack.Screen name="RepRequests" component={ScreenRepRequests} />
+      <Stack.Screen name="RepRequest" component={ScreenRepRequest} />
+      <Stack.Screen name="Accountant" component={ScreenAccountant} />
+      <Stack.Screen name="AccountantDeposits" component={ScreenAccountantDeposits} />
+      <Stack.Screen name="AccountantBalances" component={ScreenAccountantBalances} />
       <Stack.Screen name="OfferStores" component={ScreenOfferStores} />
       <Stack.Screen name="OfferStore" component={ScreenOfferStore} />
       <Stack.Screen name="StoreRequest" component={ScreenStoreRequest} />
