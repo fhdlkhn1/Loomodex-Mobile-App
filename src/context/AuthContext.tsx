@@ -10,7 +10,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<User>;
   register: (data: RegisterData) => Promise<void>;
   /** Create an account from a just-placed guest order and sign in. */
-  claimOrder: (orderId: number, password: string, email?: string) => Promise<void>;
+  claimOrder: (orderId: number, password: string, email?: string, orderKey?: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: User) => void;
@@ -79,8 +79,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     registerForPush();
   }, []);
 
-  const claimOrder = useCallback(async (orderId: number, password: string, email?: string) => {
-    const res = await authApi.claimOrder(orderId, password, email);
+  const claimOrder = useCallback(async (orderId: number, password: string, email?: string, orderKey?: string) => {
+    const res = await authApi.claimOrder(orderId, password, email, orderKey);
     await AsyncStorage.setItem('lmx_token', res.token);
     setToken(res.token);
     setUser(res.user);

@@ -847,7 +847,7 @@ export function ScreenCheckout() {
   const [zones, setZones]         = useState<DeliveryZone[]>([]);
   const [placing, setPlacing]     = useState(false);
   const [payUrl, setPayUrl]       = useState<string | null>(null);
-  const [paidOrder, setPaidOrder] = useState<{ id: number; number: string } | null>(null);
+  const [paidOrder, setPaidOrder] = useState<{ id: number; number: string; claimKey?: string } | null>(null);
   // Exact location pinned on the map (optional)
   const [pickedLoc, setPickedLoc] = useState<LatLng | null>(null);
   const [mapsKey, setMapsKey]     = useState('');
@@ -1013,10 +1013,10 @@ export function ScreenCheckout() {
       }
       if (res.pay_url) {
         // Card / online payment — complete via the website gateway in a WebView
-        setPaidOrder({ id: res.order.id, number: res.order.number });
+        setPaidOrder({ id: res.order.id, number: res.order.number, claimKey: (res as { claim_key?: string }).claim_key });
         setPayUrl(res.pay_url);
       } else {
-        nav.navigate('OrderSuccess', { orderId: res.order.id, orderNumber: res.order.number, guestEmail: isGuest ? billing.email : '' });
+        nav.navigate('OrderSuccess', { orderId: res.order.id, orderNumber: res.order.number, guestEmail: isGuest ? billing.email : '', claimKey: (res as { claim_key?: string }).claim_key });
       }
     } catch (e: any) {
       Alert.alert(t('Erreur'), friendlyError(e, t('Impossible de passer la commande. Réessayez.')));
@@ -1041,7 +1041,7 @@ export function ScreenCheckout() {
           onNavigationStateChange={(s) => {
             if (s?.url?.includes('order-received')) {
               setPayUrl(null);
-              nav.navigate('OrderSuccess', { orderId: paidOrder?.id, orderNumber: paidOrder?.number, guestEmail: isGuest ? (email || '') : '' });
+              nav.navigate('OrderSuccess', { orderId: paidOrder?.id, orderNumber: paidOrder?.number, guestEmail: isGuest ? (email || '') : '', claimKey: paidOrder?.claimKey });
             }
           }}
           style={{ flex: 1 }}

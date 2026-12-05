@@ -142,7 +142,7 @@ export const ordersApi = {
     subsector?: string;
     express?: boolean;
     promo_code?: string;
-  }) => post<{ order: Order; message: string; pay_url?: string }>('/orders/create-guest', data, false),
+  }) => post<{ order: Order; message: string; pay_url?: string; claim_key?: string }>('/orders/create-guest', data, false),
 
   /** Customer accepts a delivery fee adjusted by customer service. */
   acceptFee: (id: number) => post<{ success: boolean; order: Order }>(`/orders/${id}/fee/accept`, {}, true),

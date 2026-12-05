@@ -49,8 +49,8 @@ export const authApi = {
 
   refresh: () => post<AuthResponse>('/auth/refresh', {}, true),
 
-  claimOrder: (order_id: number, password: string, email?: string) =>
-    post<AuthResponse>('/auth/claim-order', { order_id, password, email }),
+  claimOrder: (order_id: number, password: string, email?: string, order_key?: string) =>
+    post<AuthResponse>('/auth/claim-order', { order_id, password, email, order_key }),
 
   forgotPassword: (email: string) =>
     post<{ message: string }>('/auth/forgot-password', { email }),

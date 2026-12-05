@@ -35,6 +35,7 @@ export function ScreenOrderSuccess() {
   const orderId: number | undefined     = route.params?.orderId;
   const orderNumber: string | undefined = route.params?.orderNumber;
   const guestEmail: string              = route.params?.guestEmail ?? '';
+  const claimKey: string | undefined    = route.params?.claimKey;
 
   const { isLoggedIn, claimOrder } = useAuth();
   // Offer account creation only to guests (not already signed in)
@@ -49,7 +50,7 @@ export function ScreenOrderSuccess() {
     if (acctPass.trim().length < 6) { Alert.alert(t('Mot de passe'), t('Au moins 6 caractères.')); return; }
     setAcctBusy(true);
     try {
-      await claimOrder(orderId, acctPass.trim(), acctEmail.trim() || undefined);
+      await claimOrder(orderId, acctPass.trim(), acctEmail.trim() || undefined, claimKey);
       setAcctDone(true);
     } catch (e: any) {
       Alert.alert(t('Création du compte'), friendlyError(e, t('Impossible de créer le compte.')));
