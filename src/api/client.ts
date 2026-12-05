@@ -151,7 +151,7 @@ export async function uploadFile<T = any>(path: string, uri: string, opts: { nam
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method: 'POST',
-      headers: { Authorization: token ? `Bearer ${token}` : '', Accept: 'application/json' },
+      headers: { Authorization: token ? `Bearer ${token}` : '', Accept: 'application/json', 'Accept-Language': getLanguage() },
       body: form,
     });
   } catch {

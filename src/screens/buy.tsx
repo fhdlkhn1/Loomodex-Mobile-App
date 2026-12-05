@@ -11,6 +11,7 @@ import { Screen, AppBar, IconBtn, Button, Price, ProductCard, SummaryRow, Field 
 import { Picker } from '../components/Picker';
 import { productsApi, Product as ApiProduct, ProductTabs } from '../api/products';
 import { StoreRequestFooter, toCardProduct } from './stores';
+import { ProductStoreHours } from '../components/StoreHours';
 import { csApi, CsCustomer } from '../api/cs';
 import { checkoutApi, DeliveryZone, DeliveryQuote } from '../api/checkout';
 import { FeeBreakdown, Notice } from '../components/FeeBreakdown';
@@ -312,6 +313,8 @@ export function ScreenProductDetail() {
               <Icon name="chevR" size={13} color={LMX.brand} />
             </Pressable>
           )}
+          {/* Store business hours (Nos offres stores) — folded to one line, tap for the week */}
+          {p.store && <ProductStoreHours storeId={p.store.id} style={{ marginTop: 10 }} />}
         </View>
 
         {/* Short description */}

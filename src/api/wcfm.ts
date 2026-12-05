@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE } from './client';
-import { t } from '../i18n';
+import { t, getLanguage } from '../i18n';
 
 // Official WCFM Marketplace REST API (wcfmmp/v1). Authenticated with the same app
 // Bearer token — the plugin's determine_current_user bridge resolves the vendor.
@@ -10,6 +10,7 @@ export const SITE_ORIGIN = API_BASE.replace('/wp-json/loomodexapp/v1', '');
 async function wcfmRequest<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'Accept-Language': getLanguage(),
     ...(options.headers as Record<string, string> ?? {}),
   };
   const token = await AsyncStorage.getItem('lmx_token');
@@ -70,7 +71,7 @@ export async function uploadMedia(uri: string, filename = `photo-${Date.now()}.j
 
   const res = await fetch(`${API_BASE}/vendor/upload-image`, {
     method: 'POST',
-    headers: { Authorization: token ? `Bearer ${token}` : '' },
+    headers: { Authorization: token ? `Bearer ${token}` : '', 'Accept-Language': getLanguage() },
     body: form,
   });
   const data = await res.json();

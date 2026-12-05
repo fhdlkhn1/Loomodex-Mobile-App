@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { EN } from './en';
+import { queryClient } from '../queryClient';
 
 /**
  * App translations. French is the source language: every UI string is written in French
@@ -53,6 +54,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLang = useCallback(async (l: Lang) => {
     current = l;
     try { await AsyncStorage.setItem(STORAGE_KEY, l); } catch {}
+    // Server texts (home, statuses, store hours, notifications…) come back in the request
+    // language: drop the cache so the remounted screens refetch them in the new language.
+    queryClient.clear();
     setLangState(l);
   }, []);
 

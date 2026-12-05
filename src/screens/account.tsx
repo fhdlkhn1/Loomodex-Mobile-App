@@ -472,6 +472,7 @@ export function ScreenAccount() {
             <SettingRow icon="pin"         label={t('Adresses')}         sub={t('Gérer mes adresses')}     onPress={() => nav.navigate('Addresses')} />
             <SettingRow icon="wallet"      label={t('Mon portefeuille')}  sub={walletDisplay}          onPress={() => nav.navigate('Wallet')} />
             <SettingRow icon="package"     label={t('Suivre une commande')}                            onPress={() => nav.navigate('TrackEntry')} />
+            <SettingRow icon="storefront"  label={t('Nos offres')}        sub={t('Boutiques partenaires, sur devis ou rendez-vous')} onPress={() => nav.navigate('OfferStores')} />
             <SettingRow icon="msg"         label={t('Mes demandes et devis')} sub={t('Nos offres')}    onPress={() => nav.navigate('MyRequests')} />
           </>)}
           <SettingRow icon="msg"       label={t('Langue')}           sub={lang === 'en' ? 'English' : 'Français'} onPress={() => setLangSheet(true)} />

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { t } from '../i18n';
 
 export function useApi<T>(
   fetcher: () => Promise<T>,
@@ -15,7 +16,7 @@ export function useApi<T>(
       const result = await fetcher();
       setData(result);
     } catch (e: any) {
-      setError(e.message ?? 'Une erreur est survenue');
+      setError(e.message ?? t('Une erreur est survenue'));
     } finally {
       setLoading(false);
     }

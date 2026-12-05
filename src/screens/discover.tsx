@@ -18,6 +18,7 @@ import { BannerCarousel } from '../components/BannerCarousel';
 import { StoreApplicationBanner } from '../components/StoreApplicationBanner';
 import { useOfferStores } from './stores';
 import { HomeSections } from '../components/HomeSections';
+import { OfferStoresRail } from '../components/OfferStoresRail';
 import { homeApi } from '../api/home';
 import { ErrorState, SkeletonRail } from '../components/StateViews';
 import { useQuery } from '@tanstack/react-query';
@@ -498,6 +499,9 @@ export function ScreenHome() {
           </View>
         ))}
       </View>
+
+      {/* "Nos offres" stores (fix-list 24) */}
+      <OfferStoresRail nav={nav} />
 
       {/* Shop by categories — gradient grid. Hidden so the homepage shows products
           first (SHOW_HOME_CATEGORIES flag above); categories stay in the menu/tab. */}

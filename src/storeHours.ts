@@ -39,3 +39,76 @@ export function upcomingClosures(closures: StoreClosure[] | undefined, max = 5):
   const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   return (closures ?? []).filter(c => c.date >= ymd).slice(0, max);
 }
+
+// ── Pickers / hours card helpers ────────────────────────────────
+
+export type DayKey = typeof DAYS[number];
+export const DAY_KEYS: readonly DayKey[] = DAYS;
+/** French day names (source strings for t()), Monday first. */
+export const DAY_NAMES_FR = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * "Now" on the store's clock. Stores keep their hours in site time (Conakry = UTC, no DST), the
+ * same clock the server checks against, so the UTC date/time is used rather than the phone's zone.
+ */
+export function storeNow(d = new Date()): { ymd: string; hhmm: string; dow: number } {
+  return {
+    ymd: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`,
+    hhmm: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`,
+    dow: (d.getUTCDay() + 6) % 7,
+  };
+}
+
+/** 0 = Monday … 6 = Sunday for a Y-m-d date. */
+export function ymdDow(ymd: string): number {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
+/** True when the store does not take appointments that day (weekly closed day or exceptional closure). */
+export function isDayClosed(hours: Hours | undefined, closures: StoreClosure[] | undefined, ymd: string): boolean {
+  if ((closures ?? []).some(c => c.date === ymd)) return true;
+  const day = hours?.[DAYS[ymdDow(ymd)]];
+  return !!day && (day.closed || !day.slots?.length);
+}
+
+const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+const fromMin = (n: number) => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+
+/**
+ * 30-minute start times the store accepts on that day (start >= opening and < closing, the
+ * server's rule). No structured hours → a generic 08:00–19:30 day. Times already past today are left out.
+ */
+export function daySlots(hours: Hours | undefined, closures: StoreClosure[] | undefined, ymd: string, step = 30): string[] {
+  if (!ymd || isDayClosed(hours, closures, ymd)) return [];
+  const day = hours?.[DAYS[ymdDow(ymd)]];
+  const ranges: [string, string][] = day?.slots?.length ? day.slots : [['08:00', '20:00']];
+  const now = storeNow();
+  const out: string[] = [];
+  for (const [o, c] of ranges) {
+    const start = Math.ceil(toMin(o) / step) * step;
+    for (let m = start; m < toMin(c); m += step) {
+      const s = fromMin(m);
+      if (ymd === now.ymd && s <= now.hhmm) continue;
+      if (!out.includes(s)) out.push(s);
+    }
+  }
+  return out.sort();
+}
+
+/** Open right now (store clock)? null when the store has no structured hours. */
+export function isOpenNow(hours: Hours | undefined, closures: StoreClosure[] | undefined): boolean | null {
+  if (!hours) return null;
+  const now = storeNow();
+  if ((closures ?? []).some(c => c.date === now.ymd)) return false;
+  const day = hours[DAYS[now.dow]];
+  if (!day || day.closed) return false;
+  return day.slots.some(([o, c]) => now.hhmm >= o && now.hhmm < c);
+}
+
+/** "05/12/2026" from "2026-12-05". */
+export function ymdShown(ymd: string): string {
+  return ymd ? ymd.split('-').reverse().join('/') : '';
+}

@@ -12,7 +12,8 @@ import { storesApi, casesApi, Product as ApiProduct, OfferStore, StoreInfo, Stor
 import { t } from '../i18n';
 import { ErrorState } from '../components/StateViews';
 import { useCaseChat, chatTime } from '../hooks/useCaseChat';
-import { storeClosedMessage, upcomingClosures } from '../storeHours';
+import { storeClosedMessage } from '../storeHours';
+import { StoreHoursCard, AppointmentDateTimePicker } from '../components/StoreHours';
 
 /**
  * "Nos offres" — configurable stores. Each store has its own catalog (its products never
@@ -158,6 +159,7 @@ export function ScreenOfferStore() {
           {!!store.description && <Text style={{ fontSize: 12.5, color: LMX.ink70, paddingHorizontal: 12, paddingBottom: 12, lineHeight: 18 }}>{store.description}</Text>}
         </View>
       )}
+      {store && <StoreHoursCard hours={store.hours} closures={store.closures} openingHours={store.opening_hours} collapsible style={{ marginHorizontal: 16, marginTop: 12 }} />}
 
       {store && (
         <Pressable onPress={() => nav.navigate('StoreRequest', { type: 'find_product', storeId: store.id, storeName: store.name })}
@@ -255,8 +257,7 @@ export function ScreenStoreRequest() {
   const submit = async () => {
     if (!isLoggedIn) { nav.navigate('SignIn'); return; }
     if (isAppt) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(apptDate.trim())) { Alert.alert(t('Date requise'), t('Indiquez la date souhaitée (AAAA-MM-JJ).')); return; }
-      if (apptTime.trim() && !/^\d{1,2}:\d{2}$/.test(apptTime.trim())) { Alert.alert(t('Heure'), t("Indiquez l'heure au format HH:MM.")); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(apptDate.trim())) { Alert.alert(t('Date requise'), t('Choisissez la date souhaitée dans le calendrier.')); return; }
       const closed = storeClosedMessage(apptStore?.hours, apptStore?.closures, apptDate.trim(), apptTime.trim());
       if (closed) { Alert.alert(t('Boutique fermée'), closed); return; }
       setSaving(true);
@@ -323,12 +324,9 @@ export function ScreenStoreRequest() {
                 </View>
               )}
               {locations.length === 1 && <Text style={{ fontSize: 12.5, color: LMX.ink70 }}>{t('Lieu : {l}', { l: locations[0] })}</Text>}
-              {input(t('Date souhaitée (AAAA-MM-JJ)'), apptDate, setApptDate, { keyboardType: 'numbers-and-punctuation', placeholder: '2026-12-05' })}
-              {input(t('Heure souhaitée (HH:MM)'), apptTime, setApptTime, { keyboardType: 'numbers-and-punctuation', placeholder: '10:00' })}
-              {!!apptStore?.opening_hours && <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t('Horaires : {h}', { h: apptStore.opening_hours })}</Text>}
-              {upcomingClosures(apptStore?.closures).map(c => (
-                <Text key={c.date} style={{ fontSize: 11.5, color: LMX.rose }}>{t('Fermé le {d}', { d: c.date.split('-').reverse().join('/') })}{c.label ? ` · ${c.label}` : ''}</Text>
-              ))}
+              <AppointmentDateTimePicker hours={apptStore?.hours} closures={apptStore?.closures} date={apptDate} time={apptTime} timeOptional
+                dateLabel={t('Date souhaitée')} timeLabel={t('Heure souhaitée')} onChange={(d, tm) => { setApptDate(d); setApptTime(tm); }} />
+              {!!apptStore && <StoreHoursCard hours={apptStore.hours} closures={apptStore.closures} openingHours={apptStore.opening_hours} collapsible />}
               {input(t('Commentaire (facultatif)'), comment, setComment, { multiline: true })}
               <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t('Le service client confirmera la date et le lieu.')}</Text>
             </>

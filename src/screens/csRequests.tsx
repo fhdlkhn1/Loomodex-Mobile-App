@@ -14,6 +14,7 @@ import { ErrorState } from '../components/StateViews';
 import { useCaseChat } from '../hooks/useCaseChat';
 import { ChatBubble } from './stores';
 import { storeClosedMessage } from '../storeHours';
+import { AppointmentDateTimePicker, StoreHoursCard } from '../components/StoreHours';
 
 /**
  * Customer Service — store requests (Nos offres) in the app, same as the website page /cs-requests/:
@@ -330,15 +331,16 @@ export function ScreenCsRequest() {
       {/* Appointment confirm / reschedule */}
       <Sheet visible={!!appt} title={appt?.status === 'requested' ? t('Confirmer le rendez-vous') : t('Reprogrammer')} subtitle={appt ? t('Souhaité : {d}', { d: appt.preferred }) : undefined} onClose={() => setAppt(null)}
         footer={<Button variant="accent" full disabled={busy} onPress={async () => {
-          if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(slot.trim())) { Alert.alert(t('Date et heure'), t('Format : AAAA-MM-JJ HH:MM')); return; }
+          if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(slot.trim())) { Alert.alert(t('Date et heure'), t("Choisissez la date et l'heure du rendez-vous.")); return; }
           const [sd, st] = slot.trim().split(/[ T]/);
           const closed = storeClosedMessage(c.hours, c.closures, sd, st);
           if (closed) { Alert.alert(t('Boutique fermée'), closed); return; }
           if (await run(() => csCasesApi.appointment(appt!.id, { action: appt!.status === 'requested' ? 'confirm' : 'reschedule', slot: slot.trim().replace('T', ' '), location: apptLoc, note: apptNote }), t('Le client a été notifié.'))) setAppt(null);
         }}>{t('Enregistrer')}</Button>}>
         <View style={{ gap: 8 }}>
-          <TextInput value={slot} onChangeText={setSlot} placeholder="2026-12-05 10:00" placeholderTextColor={LMX.ink30} style={inputStyle} />
-          {!!c.opening_hours && <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t('Horaires : {h}', { h: c.opening_hours })}</Text>}
+          <AppointmentDateTimePicker hours={c.hours} closures={c.closures} date={slot.slice(0, 10)} time={slot.slice(11, 16)}
+            onChange={(d, tm) => setSlot(tm ? `${d} ${tm}` : d)} />
+          <StoreHoursCard hours={c.hours} closures={c.closures} openingHours={c.opening_hours} collapsible />
           {locations.length > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {locations.map(l => <Chip key={l} label={l} on={apptLoc === l} onPress={() => setApptLoc(l)} />)}

@@ -4,10 +4,12 @@ import common from './common';
 import business from './business';
 import shop from './shop';
 import account from './account';
+import sweep from './sweep';
 
 export const EN: Record<string, string> = {
   ...common,
   ...business,
   ...shop,
   ...account,
+  ...sweep,
 };

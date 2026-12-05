@@ -9,6 +9,7 @@ import { friendlyError } from '../api/client';
 import { Product as ApiProduct } from '../api/products';
 import { HomeLayout, HomeLink, HomeSection } from '../api/home';
 import { t } from '../i18n';
+import { OfferStoresRail } from './OfferStoresRail';
 
 /**
  * App home, built from wp-admin → Loomodex → Home page (GET /home/layout): every image, title,
@@ -226,10 +227,12 @@ function Ad({ s, nav }: { s: HomeSection; nav: any }) {
 export function HomeSections({ layout, nav, header }: { layout: HomeLayout; nav: any; header?: React.ReactNode }) {
   const { width } = useWindowDimensions();
   const card = layout.card;
+  // "Nos offres" stores rail: right after the categories (else after the first section).
+  const railAt = Math.max(0, layout.sections.findIndex(x => x.type === 'categories'));
   return (
     <View style={{ paddingBottom: 24 }}>
       {header}
-      {layout.sections.map(s => {
+      {layout.sections.map((s, idx) => <React.Fragment key={s.id}>{(() => {
         switch (s.type) {
           case 'trust':
             return (
@@ -331,7 +334,7 @@ export function HomeSections({ layout, nav, header }: { layout: HomeLayout; nav:
           default:
             return null;
         }
-      })}
+      })()}{idx === railAt && <OfferStoresRail nav={nav} />}</React.Fragment>)}
     </View>
   );
 }
