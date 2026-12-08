@@ -99,7 +99,7 @@ function useHomeData() {
     queryFn: async () => {
       const [cRes, aRes, fRes, nRes, tRes, ftRes] = await Promise.allSettled([
         get<{ categories: any[] }>('/categories'),
-        productsApi.list({ per_page: 24 }),
+        productsApi.list({ per_page: 24, local: 1 }),
         productsApi.flashDeals(),
         productsApi.newArrivals(),
         productsApi.trending(),

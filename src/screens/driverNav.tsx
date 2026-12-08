@@ -15,6 +15,33 @@ import { useScreenActive } from '../hooks/useScreenActive';
 
 export type NavTarget = 'store' | 'customer';
 
+type NavDestination = { lat: number; lng: number } | { address: string; city?: string };
+
+/**
+ * Spoken turn-by-turn guidance in Google Maps or Waze (opens the installed app, else the browser),
+ * to the current leg's destination: the store before pickup, the customer after.
+ */
+function ExternalNavButtons({ destination }: { destination: NavDestination }) {
+  const ll = 'lat' in destination ? `${destination.lat},${destination.lng}` : '';
+  const query = 'lat' in destination ? ll : [destination.address, destination.city, 'Guinée'].filter(Boolean).join(', ');
+  const google = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}&travelmode=driving`;
+  const waze = ll ? `https://waze.com/ul?ll=${encodeURIComponent(ll)}&navigate=yes` : `https://waze.com/ul?q=${encodeURIComponent(query)}&navigate=yes`;
+  const open = (url: string) => Linking.openURL(url).catch(() => {});
+  const btn = { flex: 1, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, height: 42, borderRadius: 12, borderWidth: 1, borderColor: LMX.hairline, backgroundColor: LMX.surface };
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Pressable onPress={() => open(google)} style={btn} accessibilityRole="button">
+        <Icon name="map" size={16} color={LMX.brand} />
+        <Text style={{ fontSize: 13, fontFamily: sans(700), color: LMX.ink }}>{t('Google Maps')}</Text>
+      </Pressable>
+      <Pressable onPress={() => open(waze)} style={btn} accessibilityRole="button">
+        <Icon name="location" size={16} color={LMX.brand} />
+        <Text style={{ fontSize: 13, fontFamily: sans(700), color: LMX.ink }}>{t('Waze')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Which leg the driver is on: the store before pickup, the customer after. */
 export function navTargetFor(o: DeliveryOrder): NavTarget {
   return o.status === 'assigned-driver' ? 'store' : 'customer';
@@ -273,6 +300,7 @@ export function ScreenDriverNavigate() {
           </View>
         )}
         {!!problem && <NavProblemBox problem={problem} onRetry={retry} />}
+        {hasDestination && <ExternalNavButtons destination={destination} />}
       </View>
     </Screen>
   );

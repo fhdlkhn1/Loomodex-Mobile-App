@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, ActivityIndicator, Alert, TextInput } from 'react-native';
+import { View, Text, Pressable, ScrollView, ActivityIndicator, Alert, TextInput, Share, Platform } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WebView } from 'react-native-webview';
@@ -192,6 +192,15 @@ export function ScreenProductDetail() {
   const category = decodeEntities(p.category_name || '');
   const inStock  = p.in_stock;
 
+  // Share → WhatsApp / SMS / any app. The link opens this product's page on loomodex.com.
+  const shareProduct = () => {
+    const url = p.permalink || `https://loomodex.com/?post_type=product&p=${p.id}`;
+    const name = decodeEntities(p.name);
+    const price = p.price ? ` — ${gnf(p.price)}` : '';
+    // iOS shares the url separately (else it appears twice); Android only uses the message.
+    Share.share(Platform.OS === 'ios' ? { message: `${name}${price}`, url } : { title: name, message: `${name}${price}\n${url}` }).catch(() => {});
+  };
+
   // Variable product handling
   const varAttrs = p.variation_attributes ?? [];
   const isVariable = p.type === 'variable' && varAttrs.length > 0;
@@ -217,7 +226,10 @@ export function ScreenProductDetail() {
       <AppBar
         overlay
         left={<IconBtn icon="chevL" bg="rgba(255,255,255,0.9)" onPress={() => nav.goBack()} />}
-        right={<IconBtn icon="bag" bg="rgba(255,255,255,0.9)" badge={cartCount || undefined} onPress={() => nav.navigate('Cart')} />}
+        right={<>
+          <IconBtn icon="share" bg="rgba(255,255,255,0.9)" onPress={shareProduct} />
+          <IconBtn icon="bag" bg="rgba(255,255,255,0.9)" badge={cartCount || undefined} onPress={() => nav.navigate('Cart')} />
+        </>}
       />
 
       {/* Product image (tap → full-screen viewer) or the product video */}

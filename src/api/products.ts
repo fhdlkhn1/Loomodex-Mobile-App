@@ -96,6 +96,8 @@ export interface Product {
   id: number;
   name: string;
   slug: string;
+  /** Website page of the product (single-product endpoint only) — used by Share. */
+  permalink?: string;
   price: number;
   regular_price: number;
   sale_price: number | null;
@@ -185,6 +187,8 @@ export const productsApi = {
     on_sale?: boolean;
     min_price?: number;
     max_price?: number;
+    /** 1 = local products only (no Autres Stores products) — used by the home. */
+    local?: 0 | 1;
   } = {}) => {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
