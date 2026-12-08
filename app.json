@@ -54,7 +54,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Loomodex accède à vos photos pour ajouter des images et vidéos à vos produits et votre photo de profil.",
-          "cameraPermission": "Loomodex utilise l'appareil photo pour prendre votre photo de profil.",
+          "cameraPermission": "Loomodex utilise l'appareil photo pour prendre votre photo de profil et les photos de vos produits.",
           "microphonePermission": false
         }
       ],

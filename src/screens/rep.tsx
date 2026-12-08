@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, Pressable, TextInput, Alert, ActivityIndicator, ScrollView, Image, Switch, RefreshControl, Linking } from 'react-native';
+import { View, Text, Pressable, TextInput, Alert, ActivityIndicator, ScrollView, Image, Switch, RefreshControl } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LMX, sans, mono, gnf } from '../theme';
@@ -17,12 +17,10 @@ import { CASE_STATUS, QUOTE_STATUS, COSTS, TYPE_LABEL } from './csRequests';
 
 /**
  * Store representative (role lmx_representative) — minimum version of the website page
- * /representative-dashboard/: quick on/off + price on the products of his stores, and the
- * customer requests of his stores (internal chat with Customer Service, proposals).
- * Full product editing (photos, description, variants…) stays on the website.
+ * /representative-dashboard/: products of his stores (quick on/off + price, tap to open the full
+ * editor in repProduct.tsx, "+ Nouveau produit" to create one) and the customer requests of his
+ * stores (internal chat with Customer Service, proposals).
  */
-
-const REP_WEB_URL = 'https://loomodex.com/representative-dashboard/';
 
 const PRODUCT_STATUS: Record<RepProductStatus, { label: string; color: string }> = {
   published:   { label: 'Publié',       color: LMX.emerald },
@@ -30,15 +28,15 @@ const PRODUCT_STATUS: Record<RepProductStatus, { label: string; color: string }>
   draft:       { label: 'Brouillon',    color: LMX.ink50 },
 };
 
-const inputStyle = { backgroundColor: LMX.surface, borderRadius: 10, borderWidth: 1, borderColor: LMX.border, paddingHorizontal: 10, minHeight: 42, fontSize: 13.5, color: LMX.ink } as const;
-const card = { backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 12 } as const;
+export const inputStyle = { backgroundColor: LMX.surface, borderRadius: 10, borderWidth: 1, borderColor: LMX.border, paddingHorizontal: 10, minHeight: 42, fontSize: 13.5, color: LMX.ink } as const;
+export const card = { backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 12 } as const;
 
 /** "Customer AB12C" from the API → "Client AB12C" in French. */
 const customerLabel = (s?: string) => (s ? s.replace(/^Customer\b/, t('Client')) : '');
 const caseTitle = (c: RepCase) => c.product?.name || c.item_name || c.description || t(c.type === 'appointment' ? 'Rendez-vous' : 'Recherche de produit');
 const caseOpen = (status: string) => status !== 'converted' && status !== 'closed';
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: on ? LMX.navy : LMX.surface, borderWidth: 1, borderColor: on ? LMX.navy : LMX.border }}>
       <Text style={{ fontSize: 12, fontFamily: sans(600), color: on ? '#fff' : LMX.ink70 }}>{label}</Text>
@@ -47,7 +45,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 /** Role header: kicker + title, back only when there is somewhere to go back to. */
-function RoleHeader({ kicker, title, onRefresh }: { kicker: string; title: string; onRefresh?: () => void }) {
+export function RoleHeader({ kicker, title, onRefresh }: { kicker: string; title: string; onRefresh?: () => void }) {
   const nav = useNavigation<any>();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 }}>
@@ -61,13 +59,14 @@ function RoleHeader({ kicker, title, onRefresh }: { kicker: string; title: strin
   );
 }
 
-function Centered({ children }: { children: React.ReactNode }) {
+export function Centered({ children }: { children: React.ReactNode }) {
   return <View style={{ paddingVertical: 40, alignItems: 'center', paddingHorizontal: 24, gap: 8 }}>{children}</View>;
 }
 
 // ── Mes produits ────────────────────────────────────────────────
 
 export function ScreenRep() {
+  const nav = useNavigation<any>();
   const qc = useQueryClient();
   const me = useQuery({ queryKey: ['rep-me'], queryFn: repApi.me });
   const stores = useMemo(() => me.data?.stores ?? [], [me.data]);
@@ -151,17 +150,7 @@ export function ScreenRep() {
           )}
           {stores.length === 1 && <Text style={{ fontSize: 12.5, color: LMX.ink70, fontFamily: sans(600) }}>{stores[0].name}</Text>}
 
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: LMX.brandSoft, borderRadius: 12, padding: 10 }}>
-            <Icon name="pencil" size={14} color={LMX.brand} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontSize: 12, color: LMX.ink70, lineHeight: 17 }}>
-                {t('Modification complète sur le site web')} — {t('photos, description, variantes, nouveaux produits.')}
-              </Text>
-              <Pressable onPress={() => Linking.openURL(REP_WEB_URL).catch(() => {})} hitSlop={6}>
-                <Text style={{ fontSize: 12, fontFamily: sans(700), color: LMX.brand }}>{t('Ouvrir le site web')} ›</Text>
-              </Pressable>
-            </View>
-          </View>
+          <Button variant="accent" full icon="plus" onPress={() => nav.navigate('RepProduct', { storeId })}>{t('Nouveau produit')}</Button>
 
           <Text style={{ fontSize: 12, color: LMX.ink50 }}>
             {t('{n} produit(s)', { n: list.length })} · {t('{n} publié(s)', { n: published })} · {t('{n} indisponible(s)', { n: unavailable })}
@@ -170,7 +159,7 @@ export function ScreenRep() {
           {list.length === 0 && (
             <Centered>
               <Icon name="tag" size={28} color={LMX.ink30} />
-              <Text style={{ fontSize: 13, color: LMX.ink50, textAlign: 'center' }}>{t('Aucun produit dans cette boutique. Ajoutez vos produits sur le site web.')}</Text>
+              <Text style={{ fontSize: 13, color: LMX.ink50, textAlign: 'center' }}>{t('Aucun produit dans cette boutique. Ajoutez votre premier produit avec « Nouveau produit ».')}</Text>
             </Centered>
           )}
 
@@ -179,7 +168,8 @@ export function ScreenRep() {
             const img = p.images?.find(i => !!i.url)?.url || null;
             const busy = busyId === p.id;
             return (
-              <View key={p.id} style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Pressable key={p.id} onPress={() => nav.navigate('RepProduct', { productId: p.id, storeId })} accessibilityHint={t('Modifier le produit')}
+                style={({ pressed }) => ({ ...card, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.85 : 1 })}>
                 {img
                   ? <Image source={{ uri: img }} style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: LMX.surfaceAlt }} />
                   : <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: LMX.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}><Icon name="image" size={18} color={LMX.ink30} /></View>}
@@ -192,11 +182,14 @@ export function ScreenRep() {
                     </Text>
                     <Icon name="pencil" size={12} color={LMX.brand} />
                   </Pressable>
-                  <Pill label={t(st.label)} color={st.color} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Pill label={t(st.label)} color={st.color} />
+                    <Text style={{ fontSize: 11, fontFamily: sans(600), color: LMX.brand }}>{t('Modifier')} ›</Text>
+                  </View>
                 </View>
                 <View style={{ alignItems: 'center', gap: 2, width: 64 }}>
                   {p.status === 'draft' ? (
-                    <Text style={{ fontSize: 10.5, color: LMX.ink50, textAlign: 'center' }}>{t('À publier sur le site web')}</Text>
+                    <Text style={{ fontSize: 10.5, color: LMX.ink50, textAlign: 'center' }}>{t('Touchez pour publier')}</Text>
                   ) : busy && !priceFor ? (
                     <ActivityIndicator color={LMX.brand} />
                   ) : (
@@ -213,7 +206,7 @@ export function ScreenRep() {
                     </>
                   )}
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>

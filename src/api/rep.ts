@@ -1,4 +1,6 @@
-import { get, post } from './client';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { get, post, API_BASE, ApiError } from './client';
+import { t, getLanguage } from '../i18n';
 import { StoreCaseDetail, CaseMessage, StoreMode } from './products';
 
 /**
@@ -21,6 +23,70 @@ export interface RepProduct {
   images: { id: number; url: string | false }[];
   url: string;
   updated_at: string | null;
+  // Full shape (lmx_rep_format) — used by the product editor.
+  description?: string;
+  /** Short description ("Specifications" on the website). */
+  specs?: string;
+  categories?: number[];
+  variants?: { name: string; values: string[] }[];
+  sales_unit?: string;
+  unit_pieces?: number | null;
+  min_qty?: number;
+  sourcing_days?: string;
+  availability?: string;
+  weight?: string; length?: string; width?: string; height?: string;
+  /** Internal purchasing cost — never shown to customers. */
+  purchase_cost?: string;
+  purchase_currency?: string;
+}
+
+/** A local photo picked in the editor, sent as a multipart file. */
+export interface RepLocalImage { uri: string; name?: string; type?: string }
+
+/** Text fields of the create / update call (see plugin stores/rep.php lmx_rep_save_product). */
+export type RepProductFields = Partial<Record<
+  'store_id' | 'name' | 'status' | 'description' | 'specs' | 'categories' | 'price' | 'sales_unit' | 'unit_pieces' | 'min_qty'
+  | 'variants' | 'availability' | 'sourcing_days' | 'weight' | 'length' | 'width' | 'height' | 'purchase_cost' | 'purchase_currency' | 'image_ids',
+  string | number>>;
+
+function fileShape(f: RepLocalImage, i: number) {
+  const name = f.name || f.uri.split('/').pop() || `product-${Date.now()}-${i}.jpg`;
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const type = f.type || (ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg');
+  return { uri: f.uri, name, type };
+}
+
+/**
+ * Create (id = 0) or update a product as multipart: text fields + optional new main image
+ * ("main", put first) + new gallery images ("files[]", appended after image_ids).
+ * Empty strings ARE sent (they clear a field, e.g. price '' = price on request).
+ */
+async function saveProductForm(id: number, fields: RepProductFields, main?: RepLocalImage | null, files: RepLocalImage[] = []) {
+  const token = await AsyncStorage.getItem('lmx_token');
+  const form = new FormData();
+  Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null) form.append(k, String(v)); });
+  // @ts-ignore — React Native FormData file shape
+  if (main) form.append('main', fileShape(main, 0));
+  // @ts-ignore — React Native FormData file shape
+  files.forEach((f, i) => form.append('files[]', fileShape(f, i + 1)));
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/rep/products${id ? `/${id}` : ''}`, {
+      method: 'POST',
+      headers: { Authorization: token ? `Bearer ${token}` : '', Accept: 'application/json', 'Accept-Language': getLanguage() },
+      body: form,
+    });
+  } catch {
+    throw new ApiError(t('Connexion au serveur impossible. Vérifiez votre connexion internet.'), 0, 'network');
+  }
+  const raw = await res.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch {
+    if (res.status === 413) throw new ApiError(t('Fichier trop volumineux pour le serveur.'), 413, 'api');
+    throw new ApiError(t('Erreur serveur ({status}). Veuillez réessayer.', { status: res.status }), res.status, 'server');
+  }
+  if (!res.ok) throw new ApiError(data?.message || t('Une erreur est survenue. Veuillez réessayer.'), res.status, res.status === 404 ? 'notfound' : res.status >= 500 ? 'server' : 'api', data?.code);
+  return data as { success: boolean; product: RepProduct };
 }
 
 /** A request as the representative sees it: the customer is anonymised ("Customer AB12C"). */
@@ -45,6 +111,8 @@ export const repApi = {
   /** Quick update: only the changed field is sent (status or price); the rest of the product is untouched. */
   updateProduct: (id: number, storeId: number, patch: { status?: RepProductStatus; price?: string }) =>
     post<{ success: boolean; product: RepProduct }>(`/rep/products/${id}`, { store_id: storeId, ...patch }, true),
+  /** Full editor save: create when id is 0, update otherwise (multipart, with photos). */
+  saveProduct: saveProductForm,
   cases: () => get<{ cases: RepCase[] }>('/rep/cases', true),
   /** Request detail for the representative: his own proposals only, customer anonymised. */
   get: (id: number) => get<RepCase & { role: string }>(`/cases/${id}`, true),

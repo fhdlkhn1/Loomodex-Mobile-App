@@ -24,6 +24,7 @@ import { ScreenCsNewOrder } from './screens/csOrder';
 import { ScreenZonesModule } from './screens/zones';
 import { ScreenCsRequests, ScreenCsRequest } from './screens/csRequests';
 import { ScreenRep, ScreenRepRequests, ScreenRepRequest } from './screens/rep';
+import { ScreenRepProduct } from './screens/repProduct';
 import { ScreenAccountant, ScreenAccountantDeposits, ScreenAccountantBalances } from './screens/accountant';
 import { ScreenOfferStores, ScreenOfferStore, ScreenStoreRequest, ScreenMyRequests, ScreenMyRequest } from './screens/stores';
 import { ScreenWallet, ScreenWalletTopup } from './screens/wallet';
@@ -175,6 +176,7 @@ export function RootNavigator() {
       <Stack.Screen name="CsRequests" component={ScreenCsRequests} />
       <Stack.Screen name="CsRequest" component={ScreenCsRequest} />
       <Stack.Screen name="Rep" component={ScreenRep} />
+      <Stack.Screen name="RepProduct" component={ScreenRepProduct} />
       <Stack.Screen name="RepRequests" component={ScreenRepRequests} />
       <Stack.Screen name="RepRequest" component={ScreenRepRequest} />
       <Stack.Screen name="Accountant" component={ScreenAccountant} />
