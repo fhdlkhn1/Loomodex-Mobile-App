@@ -798,6 +798,8 @@ const dict: Record<string, string> = {
   "Nouveau quartier · {c}": "New neighborhood · {c}",
   "Point GPS · {h}": "GPS point · {h}",
   "Zones et quartiers": "Zones and neighborhoods",
+  'Ajouter une zone': 'Add a zone',
+  "Touchez une zone pour ajouter une commune, puis une commune pour ajouter un quartier ou le point GPS d'un quartier qui n'en a pas.": 'Tap a zone to add a commune, then a commune to add a neighbourhood or the GPS point of a neighbourhood that has none.',
   "Ajout uniquement. Les modifications, suppressions et prix restent réservés à l'administrateur.": "Add only. Edits, deletions and prices remain for the administrator.",
   "En attente du prix": "Awaiting price",
   "Ajouter le point GPS": "Add GPS point",

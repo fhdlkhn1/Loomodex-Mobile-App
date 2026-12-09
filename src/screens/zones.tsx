@@ -81,6 +81,8 @@ export function ScreenZonesModule() {
       : !zones ? <View style={{ paddingVertical: 48 }}><ActivityIndicator color={LMX.brand} /></View>
       : (
         <View style={{ paddingHorizontal: 16, gap: 8, paddingBottom: 30 }}>
+          <Button size="sm" variant="accent" icon="plus" onPress={() => { setName(''); setTarget({ type: 'zone' }); }}>{t('Ajouter une zone')}</Button>
+          <Text style={{ fontSize: 12, color: LMX.ink70, lineHeight: 17 }}>{t('Touchez une zone pour ajouter une commune, puis une commune pour ajouter un quartier ou le point GPS d\'un quartier qui n\'en a pas.')}</Text>
           <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t("Ajout uniquement. Les modifications, suppressions et prix restent réservés à l'administrateur.")}</Text>
           {zones.map(z => (
             <View key={z.key} style={{ backgroundColor: LMX.surface, borderRadius: 12, borderWidth: 1, borderColor: LMX.border }}>
