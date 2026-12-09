@@ -10,7 +10,7 @@ import { ErrorState } from '../components/StateViews';
 import { friendlyError } from '../api/client';
 import { accountantApi, AccountantOverview, DepositDecision } from '../api/accountant';
 import { LedgerEntry, LedgerStatus, PartyType, FinanceProfile } from '../api/finance';
-import { t } from '../i18n';
+import { t, tServer, tNote } from '../i18n';
 import { chatTime } from '../hooks/useCaseChat';
 
 /**
@@ -223,14 +223,14 @@ function DepositCard({ e, busy, onConfirm, onPartial, onReject }: {
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           <Text style={{ fontSize: 15, fontFamily: mono(700), color: LMX.ink }}>{gnf(declared)}</Text>
-          <Pill label={t(st.label)} color={st.color} />
+          <Pill label={tServer(st.label)} color={st.color} />
         </View>
       </View>
       <Text style={{ fontSize: 12, color: LMX.ink70 }}>
         {t(METHOD[e.method] || e.method || '—')}{e.reference ? ` · ${t('Réf. {r}', { r: e.reference })}` : ''}
       </Text>
       {showConfirmed && <Text style={{ fontSize: 12, fontFamily: sans(700), color: LMX.brand }}>{t('Confirmé : {a}', { a: gnf(e.confirmed_amount ?? 0) })}</Text>}
-      {!!e.note && <Text style={{ fontSize: 12, color: LMX.ink70 }}>{e.note}</Text>}
+      {!!e.note && <Text style={{ fontSize: 12, color: LMX.ink70 }}>{tNote(e.note)}</Text>}
       {!!e.attachment_url && (
         <Pressable onPress={() => Linking.openURL(e.attachment_url!).catch(() => {})} hitSlop={6} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <Icon name="image" size={13} color={LMX.brand} />
@@ -365,7 +365,7 @@ function BalanceRow({ b }: { b: FinanceProfile }) {
           <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>
             {t(PARTY[b.party_type] || b.party_type)}
             {b.plan ? ` · ${b.plan.label} (${b.plan.commission} %)` : ''}
-            {b.party_type === 'driver' ? ` · ${b.paid_by_partner ? t('Livreur de partenaire') : (b.contract?.label ?? '')}` : ''}
+            {b.party_type === 'driver' ? ` · ${b.paid_by_partner ? t('Livreur de partenaire') : tServer(b.contract?.label)}` : ''}
           </Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>

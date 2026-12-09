@@ -9,7 +9,7 @@ import { LMX, FONT, sans, decodeEntities, gnf } from '../theme';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn, ProductCard, Button } from '../components';
 import { storesApi, casesApi, Product as ApiProduct, OfferStore, StoreInfo, StoreMode, StoreQuote, StoreCaseDetail, CaseMessage } from '../api/products';
-import { t } from '../i18n';
+import { t, tServer } from '../i18n';
 import { ErrorState } from '../components/StateViews';
 import { useCaseChat, chatTime } from '../hooks/useCaseChat';
 import { storeClosedMessage } from '../storeHours';
@@ -405,7 +405,7 @@ export function ScreenMyRequests() {
               style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 14, gap: 4 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontSize: 12, fontFamily: sans(700), color: LMX.brand }}>{c.ref}</Text>
-                <Text style={{ fontSize: 11, fontFamily: sans(700), color: c.status === 'quote_sent' ? LMX.accent : LMX.ink50 }}>{t(CASE_STATUS_FR[c.status] || c.status_label)}</Text>
+                <Text style={{ fontSize: 11, fontFamily: sans(700), color: c.status === 'quote_sent' ? LMX.accent : LMX.ink50 }}>{tServer(CASE_STATUS_FR[c.status] || c.status_label)}</Text>
               </View>
               <Text style={{ fontSize: 14, fontFamily: sans(600), color: LMX.ink }}>{caseTitle(c)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -468,14 +468,14 @@ export function ScreenMyRequest() {
             <Text style={{ fontSize: 11, color: LMX.ink50 }}>{c.store?.name ? decodeEntities(c.store.name) : ''}</Text>
             <Text style={{ fontSize: 15, fontFamily: sans(700), color: LMX.ink }}>{caseTitle(c)}</Text>
             <Text style={{ fontSize: 12, color: LMX.ink70 }}>{t('Qté {n}', { n: c.qty })} · {c.fulfillment === 'collection' ? t('Retrait') : t('Livraison')}{c.city ? ` · ${c.city}` : ''}</Text>
-            <Text style={{ fontSize: 11.5, fontFamily: sans(700), color: LMX.brand, marginTop: 4 }}>{t(CASE_STATUS_FR[c.status] || c.status_label)}</Text>
+            <Text style={{ fontSize: 11.5, fontFamily: sans(700), color: LMX.brand, marginTop: 4 }}>{tServer(CASE_STATUS_FR[c.status] || c.status_label)}</Text>
           </View>
 
           {current ? (
             <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: current.status === 'confirmed' ? LMX.emerald : LMX.border, padding: 14, gap: 8 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontSize: 14, fontFamily: sans(700), color: LMX.ink }}>{t('Devis v{v}', { v: current.version })}</Text>
-                <Text style={{ fontSize: 11, fontFamily: sans(700), color: current.status === 'confirmed' ? LMX.emerald : LMX.accent }}>{t(QUOTE_STATUS_FR[current.status] || current.status_label)}</Text>
+                <Text style={{ fontSize: 11, fontFamily: sans(700), color: current.status === 'confirmed' ? LMX.emerald : LMX.accent }}>{tServer(QUOTE_STATUS_FR[current.status] || current.status_label)}</Text>
               </View>
               {current.lines.map((l, i) => (
                 <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -526,7 +526,7 @@ export function ScreenMyRequest() {
 
           {(c.appointments ?? []).map(a => (
             <View key={a.id} style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: a.status === 'confirmed' ? LMX.emerald : LMX.border, padding: 12, gap: 3 }}>
-              <Text style={{ fontSize: 13, fontFamily: sans(700), color: LMX.ink }}>{t('Rendez-vous')} · {t(APPT_FR[a.status] || a.status_label)}</Text>
+              <Text style={{ fontSize: 13, fontFamily: sans(700), color: LMX.ink }}>{t('Rendez-vous')} · {tServer(APPT_FR[a.status] || a.status_label)}</Text>
               <Text style={{ fontSize: 12, color: LMX.ink70 }}>{a.slot ? t('Le {d}', { d: a.slot.substring(0, 16) }) : t('Souhaité : {d}', { d: a.preferred })}{a.location ? ` · ${a.location}` : ''}</Text>
             </View>
           ))}
@@ -563,7 +563,7 @@ export function ChatBubble({ m }: { m: CaseMessage }) {
   const open = () => { if (m.attachment) Linking.openURL(m.attachment).catch(() => {}); };
   return (
     <View style={{ alignSelf: m.mine ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.mine ? LMX.brand : LMX.surface, borderRadius: 12, padding: 10, borderWidth: m.mine ? 0 : 1, borderColor: LMX.border }}>
-      {!m.mine && <Text style={{ fontSize: 10.5, color: LMX.ink50, fontFamily: sans(600) }}>{t(m.author)}</Text>}
+      {!m.mine && <Text style={{ fontSize: 10.5, color: LMX.ink50, fontFamily: sans(600) }}>{tServer(m.author)}</Text>}
       {!!m.body && <Text style={{ fontSize: 13, color: m.mine ? '#fff' : LMX.ink }}>{m.body}</Text>}
       {!!m.attachment && (
         <Pressable onPress={open}>

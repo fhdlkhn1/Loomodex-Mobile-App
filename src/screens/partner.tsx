@@ -11,7 +11,7 @@ import { friendlyError, isApiError } from '../api/client';
 import { partnerApi, logisticsApi, DeliveryOrder, LogisticsDriver, Incident, PartnerLedger, LogisticsPartner } from '../api/delivery';
 import { Sheet, TextArea, Pill, ErrorBanner, DriverPickerSheet, todayYmd, PackedPill, NotPackedNote, ContactLockNote } from '../components/StaffKit';
 import { OrderMapSheet, MapButton } from '../components/OrderLocationMap';
-import { t } from '../i18n';
+import { t, tServer } from '../i18n';
 
 const call = (phone?: string) => { if (phone) Linking.openURL(`tel:${phone}`).catch(() => {}); };
 const PICKED_UP = ['out-delivery', 'driver-arrived', 'otp-pending', 'otp-verified', 'completed', 'delivery-failed'];
@@ -130,7 +130,7 @@ function PartnerOrderCard({ o, onAssign, onIncident, onMap }: { o: DeliveryOrder
           {!!o.date && <Text style={{ fontSize: 10.5, color: LMX.ink50, marginTop: 2 }}>{o.date}</Text>}
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
-          <Pill label={t(o.status_label)} color={statusColor} />
+          <Pill label={tServer(o.status_label)} color={statusColor} />
           <PackedPill packedAt={o.packed_at} status={o.status} />
         </View>
       </View>
@@ -314,7 +314,7 @@ export function ScreenPartner() {
       load();
     } catch (e) {
       if (isApiError(e) && (e.status === 409 || e.code === 'driver_unavailable')) {
-        Alert.alert(t('Livreur indisponible'), e.message ? t(e.message) : t('Ce livreur est indisponible.'));
+        Alert.alert(t('Livreur indisponible'), friendlyError(e, t('Ce livreur est indisponible.')));
         loadDrivers();
       } else if (isApiError(e) && e.status === 403) {
         Alert.alert(t('Accès refusé'), t("Cette commande n'est plus attribuée à votre société."));

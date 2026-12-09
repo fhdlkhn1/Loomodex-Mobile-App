@@ -9,7 +9,7 @@ import { Sheet, Pill } from '../components/StaffKit';
 import { friendlyError } from '../api/client';
 import { csCasesApi, CsQuoteLine } from '../api/csCases';
 import { StoreQuote, StoreAppointment } from '../api/products';
-import { t } from '../i18n';
+import { t, tServer } from '../i18n';
 import { ErrorState } from '../components/StateViews';
 import { useCaseChat } from '../hooks/useCaseChat';
 import { ChatBubble } from './stores';
@@ -90,7 +90,7 @@ export function ScreenCsRequests() {
                 style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 12, gap: 4 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ fontSize: 12.5, fontFamily: mono(700), color: LMX.brand }}>{c.ref}</Text>
-                  <Pill label={t(st.label)} color={st.color} />
+                  <Pill label={tServer(st.label)} color={st.color} />
                 </View>
                 <Text style={{ fontSize: 14, fontFamily: sans(700), color: LMX.ink }}>{c.product?.name || c.item_name || t(TYPE_LABEL[c.type] || c.type)}</Text>
                 <Text style={{ fontSize: 12, color: LMX.ink70 }}>{c.store?.name} · {t(TYPE_LABEL[c.type] || c.type)} · {t('Qté {n}', { n: c.qty })}</Text>
@@ -187,7 +187,7 @@ export function ScreenCsRequest() {
         <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 12, gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: 12, color: LMX.ink50 }}>{c.store?.name} · {t(TYPE_LABEL[c.type] || c.type)}</Text>
-            <Pill label={t(st.label)} color={st.color} />
+            <Pill label={tServer(st.label)} color={st.color} />
           </View>
           <Text style={{ fontSize: 15, fontFamily: sans(700), color: LMX.ink }}>{c.product?.name || c.item_name || t('Recherche de produit')}</Text>
           {!!c.description && <Text style={{ fontSize: 12.5, color: LMX.ink70 }}>{c.description}</Text>}

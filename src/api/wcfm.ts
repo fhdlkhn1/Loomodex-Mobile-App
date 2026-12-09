@@ -19,7 +19,7 @@ async function wcfmRequest<T = any>(path: string, options: RequestInit = {}): Pr
   const res = await fetch(`${WCFM_BASE}${path}`, { ...options, headers });
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data?.message || data?.code || `Error ${res.status}`);
+    throw new Error(data?.message || data?.code || t('Erreur {status}', { status: res.status }));
   }
   return data;
 }

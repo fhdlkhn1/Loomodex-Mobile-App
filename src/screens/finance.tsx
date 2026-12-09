@@ -10,7 +10,7 @@ import { ErrorState } from '../components/StateViews';
 import { Sheet, TextArea, Pill, ErrorBanner } from '../components/StaffKit';
 import { friendlyError } from '../api/client';
 import { financeApi, FinanceMe, FinanceProfile, LedgerEntry, LedgerStatus, SellerPlan } from '../api/finance';
-import { t } from '../i18n';
+import { t, tServer, tNote } from '../i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { PromoterSection } from './promoter';
 
@@ -150,7 +150,7 @@ function EntryRow({ e, first, children }: { e: LedgerEntry; first: boolean; chil
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           <Text style={{ fontSize: 13.5, fontFamily: mono(700), color: LMX.ink }}>{money(shown)}</Text>
-          <Pill label={t(st.label)} color={st.color} />
+          <Pill label={tServer(st.label)} color={st.color} />
         </View>
       </View>
       {e.rate != null && e.base_amount != null && (
@@ -164,7 +164,7 @@ function EntryRow({ e, first, children }: { e: LedgerEntry; first: boolean; chil
           {e.status === 'discrepancy_reported' ? t('Montant reçu signalé : {a}', { a: money(e.confirmed_amount!) }) : t('Montant confirmé : {a}', { a: money(e.confirmed_amount!) })}
         </Text>
       )}
-      {!!e.note && <Text style={{ fontSize: 11.5, color: LMX.ink70 }}>{e.note}</Text>}
+      {!!e.note && <Text style={{ fontSize: 11.5, color: LMX.ink70 }}>{tNote(e.note)}</Text>}
       {!!e.attachment_url && (
         <Pressable onPress={() => Linking.openURL(e.attachment_url!).catch(() => {})}>
           <Text style={{ fontSize: 11.5, color: LMX.brand, fontFamily: sans(600) }}>{t('Voir le justificatif')}</Text>

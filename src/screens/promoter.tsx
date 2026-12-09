@@ -7,7 +7,7 @@ import { Button } from '../components';
 import { ErrorBanner } from '../components/StaffKit';
 import { friendlyError } from '../api/client';
 import { financeApi, AgentInfo, InfluencerInfo } from '../api/finance';
-import { t, getLanguage } from '../i18n';
+import { t, tServer, getLanguage } from '../i18n';
 
 /**
  * Field agents (lmx_field_agent) and influencers (lmx_influencer): their code card with Copy / Share,
@@ -102,7 +102,7 @@ function InfluencerSection({ inf }: { inf: InfluencerInfo }) {
           <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: LMX.hairline }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 13, fontFamily: mono(700), color: LMX.ink }}>#{o.number}</Text>
-              <Text style={{ fontSize: 11.5, color: LMX.ink50, marginTop: 2 }}>{o.date.split('-').reverse().join('/')} · {t(o.status)}</Text>
+              <Text style={{ fontSize: 11.5, color: LMX.ink50, marginTop: 2 }}>{o.date.split('-').reverse().join('/')} · {tServer(o.status)}</Text>
             </View>
             <Text style={{ fontSize: 13, fontFamily: mono(700), color: o.commission > 0 ? LMX.emerald : LMX.ink50 }}>{gnf(o.commission)}</Text>
           </View>

@@ -12,7 +12,7 @@ import { Screen, AppBar, IconBtn, Button, Price, Chip, SummaryRow, SettingRow, M
 import { LiveMap } from '../components/LiveMap';
 import { ordersApi, Order, OrderTracking } from '../api/orders';
 import type { TrackedOrder } from '../api/orders';
-import { t, locale } from '../i18n';
+import { t, tServer, locale } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 import { friendlyError, isApiError } from '../api/client';
 import { ErrorState } from '../components/StateViews';
@@ -415,7 +415,7 @@ export function ScreenTracking() {
           <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
             <View style={{ backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: failed ? LMX.rose : delivered ? LMX.emerald : LMX.amber }} />
-              <Text style={{ fontSize: 11.5, fontFamily: sans(600) }}>{t(order.status_label)}</Text>
+              <Text style={{ fontSize: 11.5, fontFamily: sans(600) }}>{tServer(order.status_label)}</Text>
             </View>
             {liveTracking && (
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
@@ -502,7 +502,7 @@ export function ScreenTracking() {
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
           <View style={{ backgroundColor: '#FFF5F5', borderRadius: LMX.r.lg, padding: 16, borderWidth: 1, borderColor: LMX.rose + '44', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Icon name="close" size={20} color={LMX.rose} />
-            <Text style={{ flex: 1, fontSize: 13, fontFamily: sans(600), color: LMX.rose }}>{t(order.status_label)}</Text>
+            <Text style={{ flex: 1, fontSize: 13, fontFamily: sans(600), color: LMX.rose }}>{tServer(order.status_label)}</Text>
           </View>
         </View>
       )}
@@ -696,7 +696,7 @@ export function ScreenOrdersList() {
     total: o.total,
     items: o.items.map(i => ({ slug: '', image: i.image, name: i.name })),
     count: o.item_count,
-    status: t(o.status_label),
+    status: tServer(o.status_label),
     variant: statusVariant(o.status),
     orderId: o.id,
   });
@@ -874,7 +874,7 @@ export function ScreenOrderDetails() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
           <Text style={{ fontFamily: mono(600), fontSize: 20 }}>{order.number}</Text>
           <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: statusColor(order.status) + '22' }}>
-            <Text style={{ color: statusColor(order.status), fontSize: 11, fontFamily: sans(700), textTransform: 'uppercase' }}>{t(order.status_label)}</Text>
+            <Text style={{ color: statusColor(order.status), fontSize: 11, fontFamily: sans(700), textTransform: 'uppercase' }}>{tServer(order.status_label)}</Text>
           </View>
         </View>
         {order.date && (

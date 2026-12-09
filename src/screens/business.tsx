@@ -28,7 +28,7 @@ import { SITE_ORIGIN } from '../api/wcfm';
 import { vendorApi, VendorDashboard, MAX_PRODUCT_PHOTOS } from '../api/vendor';
 import { StoreAddressForm, StoreAddressValue, EMPTY_STORE_ADDRESS } from '../components/StoreAddressForm';
 import { DriversMap, driverMapState, hasPosition, DRIVER_STATE_COLOR, DriverMapState } from '../components/DriversMap';
-import { t, locale } from '../i18n';
+import { t, tServer, locale } from '../i18n';
 import { quoteLineLabel } from '../components/FeeBreakdown';
 import { notifyInputFocus } from '../hooks/useKeyboardScroll';
 import { DeliveryCodeVerify } from '../components/DeliveryCodeVerify';
@@ -225,7 +225,7 @@ export function ScreenSeller() {
                   <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: LMX.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}><Icon name="package" size={18} color={LMX.ink} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 12.5, fontFamily: sans(600) }}>#{o.number} · {o.billing?.first_name} {o.billing?.last_name}</Text>
-                    <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{t('{n} article(s)', { n: o.item_count })} · {t(o.status_label)}</Text>
+                    <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{t('{n} article(s)', { n: o.item_count })} · {tServer(o.status_label)}</Text>
                   </View>
                   <Text style={{ fontFamily: mono(600), fontSize: 12.5 }}>{fr(o.total)}<Text style={{ fontSize: 9, color: LMX.ink50 }}> GNF</Text></Text>
                 </Pressable>
@@ -595,7 +595,7 @@ export function ScreenVendorOrders() {
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text style={{ fontFamily: mono(600), fontSize: 13 }}>#{o.number}</Text>
-                  <Text style={{ fontSize: 10, color: LMX.brand, fontFamily: sans(700), textTransform: 'uppercase' }}>{t(o.status_label)}</Text>
+                  <Text style={{ fontSize: 10, color: LMX.brand, fontFamily: sans(700), textTransform: 'uppercase' }}>{tServer(o.status_label)}</Text>
                 </View>
                 <Text numberOfLines={1} style={{ fontSize: 12.5, fontFamily: sans(600), marginTop: 4 }}>{o.billing?.first_name} {o.billing?.last_name}</Text>
                 <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{t('{n} article(s)', { n: o.item_count })} · {fr(o.total)} GNF</Text>
@@ -649,9 +649,9 @@ export function ScreenVendorOrder() {
     setBusy(true);
     try {
       const res = await post<{ order: Order }>(`/vendor/orders/${order.id}/status`, { status }, true);
-      const updated = res?.order ?? { ...order, status, status_label: status };
+      const updated = res?.order ?? { ...order, status, status_label: VENDOR_STAGES.find(s => s.key === status)?.label ?? status };
       setOrder(updated);
-      Alert.alert(t('Statut mis à jour'), t('La commande est maintenant : {status}.', { status: t(updated.status_label) }));
+      Alert.alert(t('Statut mis à jour'), t('La commande est maintenant : {status}.', { status: tServer(updated.status_label) }));
     } catch (e) { Alert.alert(t('Erreur'), friendlyError(e, t('Échec de la mise à jour.'))); }
     finally { setBusy(false); }
   };
@@ -696,7 +696,7 @@ export function ScreenVendorOrder() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 14 }}>
           <View>
             <Text style={{ fontSize: 10, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600) }}>{t('Statut')}</Text>
-            <Text style={{ fontSize: 14, fontFamily: sans(700), color: LMX.brand, marginTop: 2 }}>{t(order.status_label)}</Text>
+            <Text style={{ fontSize: 14, fontFamily: sans(700), color: LMX.brand, marginTop: 2 }}>{tServer(order.status_label)}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={{ fontSize: 10, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600) }}>{t('Total')}</Text>
@@ -1483,7 +1483,7 @@ function DriverStatusPill({ status, label }: { status: string; label: string }) 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: st.color + '1A' }}>
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: st.color }} />
-      <Text style={{ fontSize: 10.5, fontFamily: sans(700), color: st.color }}>{t(st.label)}</Text>
+      <Text style={{ fontSize: 10.5, fontFamily: sans(700), color: st.color }}>{tServer(st.label)}</Text>
     </View>
   );
 }
@@ -2145,7 +2145,7 @@ function LogisticsCard({ o, drivers, partners, onAssigned }: { o: DeliveryOrder;
     try { await logisticsApi.assignDriver(o.id, driverId); setOpen(false); onAssigned(); }
     catch (e) {
       if (isApiError(e) && (e.status === 409 || e.code === 'driver_unavailable')) {
-        Alert.alert(t('Livreur indisponible'), e.message || t('Ce livreur est indisponible.'));
+        Alert.alert(t('Livreur indisponible'), friendlyError(e, t('Ce livreur est indisponible.')));
         onAssigned();
       } else {
         Alert.alert(t('Erreur'), friendlyError(e, t("Impossible d'assigner.")));
@@ -2162,7 +2162,7 @@ function LogisticsCard({ o, drivers, partners, onAssigned }: { o: DeliveryOrder;
   const resendOtp = async () => {
     setBusy(true);
     try { await logisticsApi.sendOtp(o.id); Alert.alert(t('OTP envoyé'), t('Le code a été (re)envoyé au client.')); onAssigned(); }
-    catch (e: any) { Alert.alert(t('Erreur'), e?.message ?? t('Envoi impossible.')); }
+    catch (e: any) { Alert.alert(t('Erreur'), friendlyError(e, t('Envoi impossible.'))); }
     finally { setBusy(false); }
   };
   // Forcing a delivery without the customer's code needs a reason (kept in the action history).
@@ -2191,7 +2191,7 @@ function LogisticsCard({ o, drivers, partners, onAssigned }: { o: DeliveryOrder;
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: st.color + '1A' }}>
           <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: st.color }} />
-          <Text style={{ fontSize: 10, fontFamily: sans(700), color: st.color, textTransform: 'uppercase' }}>{t(st.label)}</Text>
+          <Text style={{ fontSize: 10, fontFamily: sans(700), color: st.color, textTransform: 'uppercase' }}>{tServer(st.label)}</Text>
         </View>
       </View>
       <View style={{ padding: 14, gap: 10 }}>
@@ -2344,7 +2344,7 @@ export function ScreenDriverLocate() {
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: LMX.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}><Icon name="bike" size={18} color={LMX.ink} /></View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 13.5, fontFamily: sans(600) }}>{d.name || t('Livreur')}</Text>
-              <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{track?.status_label ? t(track.status_label) : ''}{d.updated ? ` · ${t('maj {n} min', { n: Math.max(0, Math.round((Date.now() / 1000 - d.updated) / 60)) })}` : ''}</Text>
+              <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{track?.status_label ? tServer(track.status_label) : ''}{d.updated ? ` · ${t('maj {n} min', { n: Math.max(0, Math.round((Date.now() / 1000 - d.updated) / 60)) })}` : ''}</Text>
             </View>
             {!!d.phone && <Pressable onPress={() => Linking.openURL(`tel:${d.phone}`)} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: LMX.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color="#fff" /></Pressable>}
           </View>
@@ -2615,7 +2615,7 @@ export function ScreenCS() {
       if (!text?.trim()) return;
       setBusy(o.id);
       try { await csApi.addNote(o.id, text.trim()); Alert.alert(t('Note ajoutée')); }
-      catch (e: any) { Alert.alert(t('Erreur'), e?.message ?? t('Action impossible.')); }
+      catch (e: any) { Alert.alert(t('Erreur'), friendlyError(e, t('Action impossible.'))); }
       finally { setBusy(null); }
     });
   };
@@ -2688,7 +2688,7 @@ export function ScreenCS() {
             <View key={o.id} style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, overflow: 'hidden' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderBottomWidth: 1, borderBottomColor: LMX.hairline }}>
                 <Text style={{ fontFamily: mono(600), fontSize: 13 }}>{o.number}</Text>
-                <Text style={{ fontSize: 11, color: LMX.brand, fontFamily: sans(600) }}>{t(o.status_label)}</Text>
+                <Text style={{ fontSize: 11, color: LMX.brand, fontFamily: sans(600) }}>{tServer(o.status_label)}</Text>
               </View>
               <View style={{ padding: 14, gap: 10 }}>
                 <LogiRow icon="user" label={t('Client')} value={o.customer_name} />

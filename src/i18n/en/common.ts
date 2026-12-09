@@ -29,6 +29,32 @@ const common: Record<string, string> = {
   'Français': 'French',
   'English': 'English',
   "Appuyez sur « Réessayer ». Si le problème continue, fermez puis rouvrez l'application.": "Tap \"Retry\". If the problem continues, close and reopen the app.",
+
+  // ── French-interface audit (Dec 2026): errors, server labels, payment methods screen ──
+  'Erreur {status}': 'Error {status}',
+  'Google Maps': 'Google Maps',
+  'Waze': 'Waze',
+  "Prête pour l'expédition": 'Ready for dispatch',
+  'Code de livraison en attente': 'Delivery code pending',
+  'Demande de rendez-vous': 'Appointment request',
+  'Livreur indépendant': 'Independent driver',
+  'Contrat 35 %': '35% contract',
+  'Service client Loomodex': 'Loomodex Customer Service',
+  'Livraison standard': 'Standard delivery',
+  'Principal': 'Primary',
+  'Solde': 'Balance',
+  'Moyens de paiement': 'Payment methods',
+  'Autres moyens': 'Other methods',
+  'Exp. {d}': 'Exp. {d}',
+  "Sans frais · Inspectez d'abord": 'No fees · Inspect first',
+  'Paiement automatique avec Orange Money': 'Auto-pay with Orange Money',
+  'Sans code USSD au moment de payer': 'Skip the USSD code at checkout',
+  'Toutes les transactions sont chiffrées. Loomodex ne conserve jamais le numéro complet de votre carte ni le code PIN de votre portefeuille.': 'All transactions are encrypted. Loomodex never stores your full card number or wallet PIN.',
+  'Votre session a expiré. Veuillez vous reconnecter.': 'Your session has expired. Please sign in again.',
+  "Vous n'avez pas l'autorisation d'effectuer cette action.": 'You are not allowed to do this.',
+  "Ce service est momentanément indisponible. Mettez à jour l'application ou réessayez plus tard.": 'This service is temporarily unavailable. Update the app or try again later.',
+  'Informations manquantes ou invalides. Vérifiez le formulaire et réessayez.': 'Missing or invalid information. Check the form and try again.',
+  'Élément introuvable.': 'Item not found.',
 };
 
 export default common;

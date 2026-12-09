@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { LMX, FONT, sans, mono, fr } from '../theme';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn, Toggle, Button, Field } from '../components';
-import { get } from '../api/client';
+import { get, friendlyError } from '../api/client';
 import { profileApi } from '../api/profile';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
@@ -27,7 +27,7 @@ function LinkedWallet({ name, bg, code, balance, primary, dark, last }: any) {
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ fontSize: 13, fontFamily: sans(600) }}>{name}</Text>
-          {primary && <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: LMX.brandSoft }}><Text style={{ fontSize: 9, fontFamily: sans(700), color: LMX.brandDeep, textTransform: 'uppercase' }}>Primary</Text></View>}
+          {primary && <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: LMX.brandSoft }}><Text style={{ fontSize: 9, fontFamily: sans(700), color: LMX.brandDeep, textTransform: 'uppercase' }}>{t('Principal')}</Text></View>}
         </View>
         <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2, fontFamily: mono(400) }}>{balance}</Text>
       </View>
@@ -140,7 +140,7 @@ export function ScreenWalletTopup() {
       const res = await profileApi.topup(amt);
       setPayUrl(res.pay_url);
     } catch (e: any) {
-      Alert.alert(t('Erreur'), e?.message ?? t('Impossible de démarrer la recharge.'));
+      Alert.alert(t('Erreur'), friendlyError(e, t('Impossible de démarrer la recharge.')));
     } finally { setLoading(false); }
   };
 
@@ -223,7 +223,7 @@ function PayMethodCard({ kind, name, masked, balance, primary }: any) {
       </View>
       {balance && kind !== 'cod' && (
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 9.5, color: LMX.ink50, fontFamily: sans(600), textTransform: 'uppercase' }}>Balance</Text>
+          <Text style={{ fontSize: 9.5, color: LMX.ink50, fontFamily: sans(600), textTransform: 'uppercase' }}>{t('Solde')}</Text>
           <Text style={{ fontFamily: mono(600), fontSize: 11.5, marginTop: 1 }}>{balance}</Text>
         </View>
       )}
@@ -236,23 +236,23 @@ export function ScreenPaymentMethods() {
   const nav = useNavigation<any>();
   return (
     <Screen>
-      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title="Payment methods" right={<IconBtn icon="plus" />} />
-      <Text style={{ paddingHorizontal: 16, fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600), marginBottom: 4 }}>Default</Text>
+      <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={t('Moyens de paiement')} right={<IconBtn icon="plus" />} />
+      <Text style={{ paddingHorizontal: 16, fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600), marginBottom: 4 }}>{t('Par défaut')}</Text>
       <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
         <PayMethodCard kind="orange" name="Orange Money" masked="•••• 5109" balance="240 000 GNF" primary />
       </View>
-      <Text style={{ paddingHorizontal: 16, fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600), marginBottom: 4 }}>Other methods</Text>
+      <Text style={{ paddingHorizontal: 16, fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600), marginBottom: 4 }}>{t('Autres moyens')}</Text>
       <View style={{ paddingHorizontal: 16, gap: 10 }}>
         <PayMethodCard kind="mtn" name="MTN MoMo" masked="•••• 7322" balance="167 250 GNF" />
-        <PayMethodCard kind="visa" name="Visa · BCI Guinée" masked="•••• 4421" balance="Exp. 09/29" />
-        <PayMethodCard kind="cod" name="Cash on delivery" masked="No fees · Inspect first" />
+        <PayMethodCard kind="visa" name="Visa · BCI Guinée" masked="•••• 4421" balance={t('Exp. {d}', { d: '09/29' })} />
+        <PayMethodCard kind="cod" name={t('Paiement à la livraison')} masked={t("Sans frais · Inspectez d'abord")} />
       </View>
       <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
         <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, padding: 16, borderWidth: 1, borderColor: LMX.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: LMX.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="sparkle" size={17} color={LMX.brandDeep} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 13, fontFamily: sans(600) }}>Auto-pay with Orange Money</Text>
-            <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>Skip the USSD code at checkout</Text>
+            <Text style={{ fontSize: 13, fontFamily: sans(600) }}>{t('Paiement automatique avec Orange Money')}</Text>
+            <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{t('Sans code USSD au moment de payer')}</Text>
           </View>
           <Toggle on />
         </View>
@@ -260,7 +260,7 @@ export function ScreenPaymentMethods() {
       <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
         <View style={{ backgroundColor: LMX.surfaceAlt, borderRadius: 14, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderWidth: 1, borderColor: LMX.hairline }}>
           <Icon name="shield" size={18} color={LMX.brand} />
-          <Text style={{ fontSize: 11.5, color: LMX.ink70, lineHeight: 17, flex: 1 }}>All transactions are encrypted. Loomodex never stores your full card or wallet PIN.</Text>
+          <Text style={{ fontSize: 11.5, color: LMX.ink70, lineHeight: 17, flex: 1 }}>{t('Toutes les transactions sont chiffrées. Loomodex ne conserve jamais le numéro complet de votre carte ni le code PIN de votre portefeuille.')}</Text>
         </View>
       </View>
     </Screen>

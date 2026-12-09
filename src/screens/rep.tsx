@@ -10,7 +10,7 @@ import { ErrorState } from '../components/StateViews';
 import { friendlyError } from '../api/client';
 import { repApi, RepProduct, RepProductStatus, RepCase, RepProposalLine } from '../api/rep';
 import { StoreQuote } from '../api/products';
-import { t } from '../i18n';
+import { t, tServer } from '../i18n';
 import { useCaseChat, chatTime } from '../hooks/useCaseChat';
 import { ChatBubble } from './stores';
 import { CASE_STATUS, QUOTE_STATUS, COSTS, TYPE_LABEL } from './csRequests';
@@ -183,7 +183,7 @@ export function ScreenRep() {
                     <Icon name="pencil" size={12} color={LMX.brand} />
                   </Pressable>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Pill label={t(st.label)} color={st.color} />
+                    <Pill label={tServer(st.label)} color={st.color} />
                     <Text style={{ fontSize: 11, fontFamily: sans(600), color: LMX.brand }}>{t('Modifier')} ›</Text>
                   </View>
                 </View>
@@ -264,7 +264,7 @@ export function ScreenRepRequests() {
                 style={{ ...card, gap: 4, borderColor: unread ? LMX.brand + '66' : LMX.border }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <Text style={{ fontSize: 12.5, fontFamily: mono(700), color: LMX.brand }}>{c.ref}</Text>
-                  <Pill label={t(st.label)} color={st.color} />
+                  <Pill label={tServer(st.label)} color={st.color} />
                 </View>
                 <Text numberOfLines={2} style={{ fontSize: 14, fontFamily: sans(700), color: LMX.ink }}>{caseTitle(c)}</Text>
                 <Text style={{ fontSize: 12, color: LMX.ink70 }}>{c.store?.name} · {t(TYPE_LABEL[c.type] || c.type)} · {t('Qté {n}', { n: c.qty })}</Text>
@@ -368,7 +368,7 @@ export function ScreenRepRequest() {
         <View style={{ ...card, gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Text style={{ flex: 1, fontSize: 12, color: LMX.ink50 }}>{t(TYPE_LABEL[c.type] || c.type)} · {chatTime(c.created_at)}</Text>
-            <Pill label={t(st.label)} color={st.color} />
+            <Pill label={tServer(st.label)} color={st.color} />
           </View>
           <Text style={{ fontSize: 15, fontFamily: sans(700), color: LMX.ink }}>{caseTitle(c)}</Text>
           <Text style={{ fontSize: 12.5, color: LMX.ink70 }}>
@@ -383,7 +383,7 @@ export function ScreenRepRequest() {
           {!!c.photo && <Image source={{ uri: c.photo }} style={{ width: 90, height: 90, borderRadius: 8, marginTop: 4 }} />}
           {(!!c.order || !!c.order_id) && (
             <Text style={{ fontSize: 12.5, fontFamily: sans(700), color: LMX.emerald, marginTop: 2 }}>
-              {t('Commande #{n}', { n: c.order?.number ?? c.order_id ?? '' })}{c.order?.status_label ? ` — ${t(c.order.status_label)}` : ''}
+              {t('Commande #{n}', { n: c.order?.number ?? c.order_id ?? '' })}{c.order?.status_label ? ` — ${tServer(c.order.status_label)}` : ''}
             </Text>
           )}
           <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 4 }}>{t("Vous ne voyez jamais l'identité du client : le service client lui répond.")}</Text>
@@ -393,7 +393,7 @@ export function ScreenRepRequest() {
         {proposals.length > 0 && <Text style={{ fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600) }}>{t('Propositions envoyées')}</Text>}
         {proposals.map(p => (
           <View key={p.id} style={{ backgroundColor: '#F5F3FF', borderRadius: LMX.r.lg, padding: 12, gap: 3 }}>
-            <Text style={{ fontSize: 13, fontFamily: sans(700), color: '#5B21B6' }}>{t('Proposition v{v}', { v: p.version })} · {t(QUOTE_STATUS[p.status] || p.status_label || p.status)}</Text>
+            <Text style={{ fontSize: 13, fontFamily: sans(700), color: '#5B21B6' }}>{t('Proposition v{v}', { v: p.version })} · {tServer(QUOTE_STATUS[p.status] || p.status_label || p.status)}</Text>
             {p.lines.map((l: any, i: number) => (
               <Text key={i} style={{ fontSize: 12.5, color: LMX.ink70 }}>• {l.name} × {l.qty}{l.unit_cost ? ` · ${t('coût')} ${l.unit_cost} ${l.cost_currency || ''}` : ''}{l.availability ? ` · ${l.availability}` : ''}</Text>
             ))}
