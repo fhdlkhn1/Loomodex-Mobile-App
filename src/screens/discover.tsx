@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Image, Pressable, ScrollView, ImageBackground, ActivityIndicator, TextInput, Modal, Animated, Dimensions, RefreshControl, Linking } from 'react-native';
+import { View, Text, Image, Pressable, ScrollView, ImageBackground, ActivityIndicator, TextInput, Modal, Animated, Dimensions, RefreshControl, Linking, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCart } from '../context/CartContext';
 import { Image as ExpoImage } from 'expo-image';
@@ -170,13 +170,43 @@ function apiToCard(p: ApiProduct) {
   };
 }
 
-// Horizontal product rail backed by real API products (no static placeholders)
+// Horizontal product rail backed by real API products (no static placeholders).
+// Phones: 150-wide cards that scroll. Tablets: cards sized so the row is filled; when there are
+// fewer products than fit on one row, they share the full width (no empty space on the right).
 function ProductRail({ products, nav }: { products: ApiProduct[]; nav: any }) {
+  const { width } = useWindowDimensions();
+  const list = products.slice(0, 12);
+  const open = (p: ApiProduct) => nav.navigate('ProductDetail', { productId: p.id });
+  const GAP = 12, avail = width - 32;
+  if (width >= 600) {
+    const cols = Math.max(4, Math.floor((avail + GAP) / (190 + GAP)));
+    if (list.length < cols) {
+      return (
+        <View style={{ flexDirection: 'row', gap: GAP, paddingHorizontal: 16, paddingBottom: 16 }}>
+          {list.map(p => (
+            <View key={p.id} style={{ flex: 1, minWidth: 0 }}>
+              <ProductCard product={apiToCard(p) as any} variant="list" onPress={() => open(p)} />
+            </View>
+          ))}
+        </View>
+      );
+    }
+    const cardW = Math.floor((avail - GAP * (cols - 1)) / cols);
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: GAP, paddingHorizontal: 16, paddingBottom: 16 }}>
+        {list.map(p => (
+          <View key={p.id} style={{ width: cardW }}>
+            <ProductCard product={apiToCard(p) as any} onPress={() => open(p)} />
+          </View>
+        ))}
+      </ScrollView>
+    );
+  }
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingBottom: 16 }}>
-      {products.slice(0, 12).map(p => (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: GAP, paddingHorizontal: 16, paddingBottom: 16 }}>
+      {list.map(p => (
         <View key={p.id} style={{ width: 150 }}>
-          <ProductCard product={apiToCard(p) as any} onPress={() => nav.navigate('ProductDetail', { productId: p.id })} />
+          <ProductCard product={apiToCard(p) as any} onPress={() => open(p)} />
         </View>
       ))}
     </ScrollView>
