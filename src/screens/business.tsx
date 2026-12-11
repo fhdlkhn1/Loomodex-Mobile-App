@@ -2580,7 +2580,7 @@ export function ScreenCS() {
   const submitReject = async () => {
     const o = rejectFor;
     if (!o) return;
-    if (!rejectReason.trim()) { Alert.alert(t('Motif requis'), t('Indiquez le motif du rejet.')); return; }
+    if (rejectReason.trim().length < 5) { Alert.alert(t('Motif requis'), t('Indiquez le motif du rejet (5 caractères minimum).')); return; }
     setBusy(o.id);
     try { await csApi.rejectOrder(o.id, rejectReason.trim()); setRejectFor(null); await load(); }
     catch (e) { Alert.alert(t('Erreur'), friendlyError(e, t('Action impossible.'))); }

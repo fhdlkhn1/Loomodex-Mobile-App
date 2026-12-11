@@ -466,6 +466,7 @@ const dict: Record<string, string> = {
   "Confirmez ou ajustez d’abord les frais de livraison de cette commande, puis confirmez-la.": "First confirm or adjust this order's delivery fee, then confirm the order.",
   "Motif requis": "Reason required",
   "Indiquez le motif du rejet.": "Enter the reason for rejection.",
+  "Indiquez le motif du rejet (5 caractères minimum).": "Enter the reason for rejection (at least 5 characters).",
   "Expliquez au client pourquoi les frais changent.": "Explain to the customer why the fee is changing.",
   "Frais ajustés": "Fee adjusted",
   "Le client a été notifié et doit accepter les nouveaux frais.": "The customer has been notified and must accept the new fee.",
