@@ -105,8 +105,22 @@ export interface RepProposalLine {
   cost_currency: string;
 }
 
+/** Representative home: stores summary + counters (plugin stores/rep-overview.php). */
+export interface RepOverview {
+  name: string;
+  stores: { id: number; name: string; country: string; code: string; active: boolean }[];
+  counts: { published: number; new_requests: number; quotes_pending: number; orders_confirmed: number; orders_transit: number; orders_done: number };
+}
+export type RepOrderGroup = 'confirmed' | 'transit' | 'done';
+export interface RepOrder {
+  id: number; number: string; status: string; status_label: string; group: RepOrderGroup;
+  items: { name: string; qty: number }[]; total: number; date: string | null;
+}
+
 export const repApi = {
   me: () => get<RepMe>('/rep/me', true),
+  overview: () => get<RepOverview>('/rep/overview', true),
+  orders: (group?: RepOrderGroup) => get<{ orders: RepOrder[] }>(`/rep/orders${group ? `?group=${group}` : ''}`, true),
   products: (storeId?: number) => get<{ products: RepProduct[] }>(`/rep/products${storeId ? `?store_id=${storeId}` : ''}`, true),
   /** Quick update: only the changed field is sent (status or price); the rest of the product is untouched. */
   updateProduct: (id: number, storeId: number, patch: { status?: RepProductStatus; price?: string }) =>

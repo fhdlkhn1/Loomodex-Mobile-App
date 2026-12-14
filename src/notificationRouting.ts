@@ -111,7 +111,7 @@ export async function openNotificationTarget(nav: Nav, data: NotificationData, u
       return;
 
     case 'rep':
-      nav.navigate('RepRequests');
+      nav.navigate(type === 'store_order' || data?.screen === 'RepOrders' ? 'RepOrders' : 'RepRequests');
       return;
 
     case 'accountant':

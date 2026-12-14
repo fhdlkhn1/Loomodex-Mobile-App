@@ -491,7 +491,7 @@ export function ScreenAccount() {
             {(isSupport || isAdmin)   && <SettingRow icon="headset" label={t('Support client')}          sub={t('Confirmer / rejeter commandes')} onPress={() => nav.navigate('CS')} />}
             {(isLogistics || isAdmin) && <SettingRow icon="truck"  label={t('Opérations logistique')}   sub={t('Assigner les livreurs')}       onPress={() => nav.navigate('Logistics')} last={!isPartner && !isRep && !isAccountant && !isAdmin && !isPromoter} />}
             {isPartner && <SettingRow icon="truck" label={t('Partenaire logistique')} sub={t('Commandes et livreurs de votre société')} onPress={() => nav.navigate('Partner')} last={!isRep && !isAccountant && !isAdmin && !isPromoter} />}
-            {(isRep || isAdmin)        && <SettingRow icon="tag"   label={t('Représentant boutique')} sub={t('Mes produits et demandes')} onPress={() => nav.navigate('Rep')} last={!isAccountant && !isAdmin && !isPromoter} />}
+            {(isRep || isAdmin)        && <SettingRow icon="tag"   label={t('Représentant boutique')} sub={t('Mes produits et demandes')} onPress={() => nav.navigate('RepHome')} last={!isAccountant && !isAdmin && !isPromoter} />}
             {(isAccountant || isAdmin) && <SettingRow icon="chart" label={t('Comptabilité')} sub={t('Aperçu, dépôts et soldes')} onPress={() => nav.navigate('Accountant')} last={!isPromoter} />}
             {isPromoter && <SettingRow icon="wallet" label={t('Mes gains')} sub={t('Mon code, mes commissions et paiements')} onPress={() => nav.navigate('Finance')} last />}
           </View>

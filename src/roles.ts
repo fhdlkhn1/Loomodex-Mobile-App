@@ -13,7 +13,7 @@ export function staffHomeRoute(roles?: string[]): string | null {
   if (r.includes('logistics_manager')) return 'Logistics';
   if (r.includes('customer_support'))  return 'CS';
   if (r.some(x => ['seller', 'dokandar', 'vendor', 'wcfm_vendor'].includes(x))) return 'Seller';
-  if (r.includes('lmx_representative')) return 'Rep';
+  if (r.includes('lmx_representative')) return 'RepHome';
   if (r.includes('lmx_accountant'))     return 'Accountant';
   // Field agents and influencers: "Mes gains" (code card + earnings) is their home.
   if (r.includes('lmx_field_agent') || r.includes('lmx_influencer')) return 'Finance';
@@ -29,7 +29,7 @@ const HOME_ROLE: Record<string, AppRole> = {
   Logistics: 'logistics',
   CS: 'support',
   Seller: 'vendor',
-  Rep: 'rep',
+  RepHome: 'rep',
   Accountant: 'accountant',
   Finance: 'promoter',
 };
@@ -48,7 +48,7 @@ export const ROLE_HOME: Record<AppRole, string> = {
   logistics: 'Logistics',
   partner: 'Partner',
   support: 'CS',
-  rep: 'Rep',
+  rep: 'RepHome',
   accountant: 'Accountant',
   promoter: 'Finance',
 };

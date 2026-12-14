@@ -54,10 +54,11 @@ const ROLE_TABS: Record<AppRole, Tab[]> = {
     { route: 'Account',       icon: 'user',    label: 'Compte' },
   ],
   rep: [
-    { route: 'Rep',           icon: 'tag',  label: 'Mes produits' },
-    { route: 'RepRequests',   icon: 'msg',  label: 'Demandes' },
-    { route: 'Notifications', icon: 'bell', label: 'Notifications', badge: 'notifications' },
-    { route: 'Account',       icon: 'user', label: 'Compte' },
+    { route: 'RepHome',       icon: 'home',    label: 'Accueil' },
+    { route: 'Rep',           icon: 'package', label: 'Produits' },
+    { route: 'RepRequests',   icon: 'msg',     label: 'Demandes' },
+    { route: 'Notifications', icon: 'bell',    label: 'Alertes', badge: 'notifications' },
+    { route: 'Account',       icon: 'user',    label: 'Compte' },
   ],
   promoter: [
     { route: 'Finance',       icon: 'wallet', label: 'Mes gains' },
@@ -99,6 +100,7 @@ const ACTIVE_ALIAS: Record<string, string> = {
   DriverOrder: 'Driver', DriverNavigate: 'Driver',
   DriverLocate: 'Logistics', LogisticsPartners: 'Logistics', PartnerLedger: 'Partner',
   RepRequest: 'RepRequests',
+  RepProduct: 'Rep', RepOrders: 'RepHome',
 };
 
 /**
@@ -113,7 +115,7 @@ const ADMIN_ROUTE_ROLE: Record<string, AppRole> = {
   LogisticsPartners: 'logistics', DriverLocate: 'logistics',
   Partner: 'partner', PartnerDriversMap: 'partner', PartnerIncidents: 'partner',
   CS: 'support',
-  Rep: 'rep', RepRequests: 'rep', RepRequest: 'rep',
+  RepHome: 'rep', Rep: 'rep', RepRequests: 'rep', RepRequest: 'rep', RepOrders: 'rep', RepProduct: 'rep',
   Accountant: 'accountant', AccountantDeposits: 'accountant', AccountantBalances: 'accountant',
 };
 
