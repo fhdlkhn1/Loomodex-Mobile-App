@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, RefreshControl, TextInput, Alert } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
@@ -8,10 +8,12 @@ import { Icon, IconName } from '../Icon';
 import { Screen } from '../components';
 import { ErrorState } from '../components/StateViews';
 import { useNotifications } from '../context/NotificationsContext';
-import { repApi, RepOrderGroup } from '../api/rep';
+import { repApi, RepOrderGroup, RepOrder } from '../api/rep';
+import { Sheet } from '../components/StaffKit';
+import { Button } from '../components';
 import { friendlyError } from '../api/client';
 import { t } from '../i18n';
-import { RoleHeader, Centered, Chip, card } from './rep';
+import { RoleHeader, Centered, Chip, card, inputStyle } from './rep';
 
 /**
  * Store representative home ("Espace représentant international"): greeting + store, overview
@@ -149,6 +151,23 @@ export function ScreenRepOrders() {
   const [refreshing, setRefreshing] = useState(false);
   const onPull = async () => { setRefreshing(true); try { await q.refetch(); } finally { setRefreshing(false); } };
   const list = q.data?.orders ?? [];
+  const [stepFor, setStepFor] = useState<RepOrder | null>(null);
+  const [step, setStep] = useState('');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const openStep = (o: RepOrder) => { setStep(''); setNote(''); setStepFor(o); };
+  const saveStep = async () => {
+    if (!stepFor) return;
+    if (!step) { Alert.alert(t('Étape'), t("Choisissez l'étape.")); return; }
+    setSaving(true);
+    try {
+      await repApi.setIntlStep(stepFor.id, step, note.trim());
+      setStepFor(null);
+      await q.refetch();
+      Alert.alert(t('Étape enregistrée'), t('Le client et le service client ont été prévenus.'));
+    } catch (e) { Alert.alert(t('Erreur'), friendlyError(e)); }
+    finally { setSaving(false); }
+  };
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onPull} tintColor={LMX.brand} colors={[LMX.brand]} />}>
@@ -173,6 +192,19 @@ export function ScreenRepOrders() {
                 <Text key={i} style={{ fontSize: 12.5, color: LMX.ink70 }} numberOfLines={1}>{it.qty} × {it.name}</Text>
               ))}
               {o.items.length > 3 && <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{t('+ {n} autres articles', { n: o.items.length - 3 })}</Text>}
+              {o.intl && (
+                <View style={{ backgroundColor: LMX.brandSoft, borderRadius: 10, padding: 10, gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Icon name="truck" size={15} color={LMX.brand} />
+                    <Text style={{ flex: 1, fontSize: 12.5, fontFamily: sans(700), color: LMX.ink }}>{t('Expédition internationale')}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 4 }}>
+                    {o.intl.steps.map(s => <View key={s.key} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: s.done ? LMX.brand : LMX.border }} />)}
+                  </View>
+                  <Text style={{ fontSize: 12, color: LMX.ink70 }}>{o.intl.step_label}</Text>
+                  {o.group !== 'done' && <Button size="sm" variant="ghost" icon="pencil" onPress={() => openStep(o)}>{t("Mettre à jour l'étape")}</Button>}
+                </View>
+              )}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontSize: 11.5, color: LMX.ink50 }}>{o.date ? new Date(o.date).toLocaleDateString() : ''}</Text>
                 <Text style={{ fontSize: 13, fontFamily: sans(700), color: LMX.ink }}>{gnf(o.total)}</Text>
@@ -181,6 +213,20 @@ export function ScreenRepOrders() {
           ))}
         </View>
       )}
+
+      <Sheet visible={!!stepFor} title={t("Étape d'expédition")} subtitle={stepFor ? t('Commande #{n}', { n: stepFor.number }) : undefined} onClose={() => setStepFor(null)}
+        footer={<Button variant="accent" full disabled={saving} onPress={saveStep}>{saving ? t('Enregistrement…') : t('Enregistrer')}</Button>}>
+        <View style={{ gap: 8 }}>
+          {(stepFor?.intl?.steps ?? []).map(s => (
+            <Pressable key={s.key} onPress={() => setStep(s.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 10, borderWidth: 1, borderColor: step === s.key ? LMX.brand : LMX.border, backgroundColor: step === s.key ? LMX.brandSoft : LMX.surface }}>
+              <Icon name={s.done ? 'checkCircle' : 'chevR'} size={16} color={s.done ? LMX.emerald : LMX.ink50} />
+              <Text style={{ flex: 1, fontSize: 13, fontFamily: sans(s.current ? 700 : 500), color: LMX.ink }}>{s.label}</Text>
+              {s.current && <Text style={{ fontSize: 10.5, color: LMX.brand, fontFamily: sans(700) }}>{t('Actuelle')}</Text>}
+            </Pressable>
+          ))}
+          <TextInput value={note} onChangeText={setNote} placeholder={t('Note (facultatif, ex. numéro de suivi)')} placeholderTextColor={LMX.ink30} style={inputStyle} maxLength={500} />
+        </View>
+      </Sheet>
     </Screen>
   );
 }

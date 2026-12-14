@@ -223,6 +223,15 @@ const dict: Record<string, string> = {
   'Suivi des commandes': 'Order tracking',
   'Aucune commande pour le moment.': 'No orders yet.',
   '+ {n} autres articles': '+ {n} more items',
+  'Étape': 'Step',
+  'Choisissez l\'étape.': 'Choose the step.',
+  'Étape enregistrée': 'Step saved',
+  'Le client et le service client ont été prévenus.': 'The customer and Customer Service have been notified.',
+  'Expédition internationale': 'International shipping',
+  'Mettre à jour l\'étape': 'Update the step',
+  'Étape d\'expédition': 'Shipping step',
+  'Actuelle': 'Current',
+  'Note (facultatif, ex. numéro de suivi)': 'Note (optional, e.g. tracking number)',
 };
 
 export default dict;

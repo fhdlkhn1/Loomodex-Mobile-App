@@ -115,12 +115,22 @@ export type RepOrderGroup = 'confirmed' | 'transit' | 'done';
 export interface RepOrder {
   id: number; number: string; status: string; status_label: string; group: RepOrderGroup;
   items: { name: string; qty: number }[]; total: number; date: string | null;
+  /** International shipping / import step (null for a local order). */
+  intl: RepIntl | null;
+}
+export interface RepIntl {
+  step: string; step_label: string;
+  steps: { key: string; label: string; done: boolean; current: boolean }[];
+  history: { step: string; label: string; at: string; by: string; note: string }[];
 }
 
 export const repApi = {
   me: () => get<RepMe>('/rep/me', true),
   overview: () => get<RepOverview>('/rep/overview', true),
   orders: (group?: RepOrderGroup) => get<{ orders: RepOrder[] }>(`/rep/orders${group ? `?group=${group}` : ''}`, true),
+  /** Set the shipping / import step of an international order (customer + CS notified). */
+  setIntlStep: (orderId: number, step: string, note: string) =>
+    post<{ success: boolean; message: string; intl: RepIntl }>(`/intl-orders/${orderId}/step`, { step, note }, true),
   products: (storeId?: number) => get<{ products: RepProduct[] }>(`/rep/products${storeId ? `?store_id=${storeId}` : ''}`, true),
   /** Quick update: only the changed field is sent (status or price); the rest of the product is untouched. */
   updateProduct: (id: number, storeId: number, patch: { status?: RepProductStatus; price?: string }) =>
