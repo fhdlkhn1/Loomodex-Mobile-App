@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, Pressable, ActivityIndicator, ScrollView, Linking } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, ScrollView, Linking, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { LMX, sans, decodeEntities, shadow } from '../theme';
@@ -24,17 +24,24 @@ type NavDestination = { lat: number; lng: number } | { address: string; city?: s
 function ExternalNavButtons({ destination }: { destination: NavDestination }) {
   const ll = 'lat' in destination ? `${destination.lat},${destination.lng}` : '';
   const query = 'lat' in destination ? ll : [destination.address, destination.city, 'Guinée'].filter(Boolean).join(', ');
-  const google = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}&travelmode=driving`;
-  const waze = ll ? `https://waze.com/ul?ll=${encodeURIComponent(ll)}&navigate=yes` : `https://waze.com/ul?q=${encodeURIComponent(query)}&navigate=yes`;
-  const open = (url: string) => Linking.openURL(url).catch(() => {});
+  // Start NAVIGATION directly from the phone's GPS position (voice guidance, live re-routing in the
+  // phone's language): the plain "directions" link made Google Maps ask for a starting point.
+  const q = encodeURIComponent(query);
+  const googleApp = Platform.OS === 'android' ? `google.navigation:q=${q}&mode=d` : `comgooglemaps://?daddr=${q}&directionsmode=driving`;
+  const googleWeb = `https://www.google.com/maps/dir/?api=1&origin=My+Location&destination=${q}&travelmode=driving&dir_action=navigate`;
+  const wazeApp = ll ? `waze://?ll=${encodeURIComponent(ll)}&navigate=yes` : `waze://?q=${q}&navigate=yes`;
+  const wazeWeb = ll ? `https://waze.com/ul?ll=${encodeURIComponent(ll)}&navigate=yes` : `https://waze.com/ul?q=${q}&navigate=yes`;
+  const openFirst = (app: string, web: string) => Linking.openURL(app).catch(() => Linking.openURL(web).catch(() => {}));
+  const google = { app: googleApp, web: googleWeb };
+  const waze = { app: wazeApp, web: wazeWeb };
   const btn = { flex: 1, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, height: 42, borderRadius: 12, borderWidth: 1, borderColor: LMX.hairline, backgroundColor: LMX.surface };
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      <Pressable onPress={() => open(google)} style={btn} accessibilityRole="button">
+      <Pressable onPress={() => openFirst(google.app, google.web)} style={btn} accessibilityRole="button">
         <Icon name="map" size={16} color={LMX.brand} />
         <Text style={{ fontSize: 13, fontFamily: sans(700), color: LMX.ink }}>{t('Google Maps')}</Text>
       </Pressable>
-      <Pressable onPress={() => open(waze)} style={btn} accessibilityRole="button">
+      <Pressable onPress={() => openFirst(waze.app, waze.web)} style={btn} accessibilityRole="button">
         <Icon name="location" size={16} color={LMX.brand} />
         <Text style={{ fontSize: 13, fontFamily: sans(700), color: LMX.ink }}>{t('Waze')}</Text>
       </Pressable>
