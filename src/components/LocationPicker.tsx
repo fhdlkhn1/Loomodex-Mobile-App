@@ -126,7 +126,7 @@ function buildHtml(key: string, value: LatLng | null, color: string, searchPlace
   var START = ${start};
   var CONAKRY = {lat:9.6412,lng:-13.5784};
   function post(o){ try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch(e){} }
-  function pin(color){ return {path:google.maps.SymbolPath.CIRCLE, scale:10, fillColor:color, fillOpacity:1, strokeColor:'#fff', strokeWeight:3}; }
+  function pin(c){ var s='<svg xmlns="http://www.w3.org/2000/svg" width="40" height="52" viewBox="0 0 40 52"><path d="M20 50 C20 50 3 32 3 19 A17 17 0 1 1 37 19 C37 32 20 50 20 50Z" fill="'+c+'" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="19" r="6.5" fill="#fff"/></svg>'; return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(s), scaledSize:new google.maps.Size(38,49), anchor:new google.maps.Point(19,48)}; }
   function place(pos){
     if(!marker){ marker = new google.maps.Marker({position:pos, map:map, draggable:true, icon:pin(${JSON.stringify(color)})});
       marker.addListener('dragend', function(){ var p = marker.getPosition(); post({type:'pick', lat:p.lat(), lng:p.lng()}); });
@@ -197,7 +197,7 @@ function buildStoreHtml(key: string, value: LatLng | null, color: string, area: 
   var inp = document.getElementById('search'), btn = document.getElementById('go'), box = document.getElementById('sugg');
   function post(o){ try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch(e){} }
   function status(k){ post({type:'status', key:k}); }
-  function pin(c){ return {path:google.maps.SymbolPath.CIRCLE, scale:10, fillColor:c, fillOpacity:1, strokeColor:'#fff', strokeWeight:3}; }
+  function pin(c){ var s='<svg xmlns="http://www.w3.org/2000/svg" width="40" height="52" viewBox="0 0 40 52"><path d="M20 50 C20 50 3 32 3 19 A17 17 0 1 1 37 19 C37 32 20 50 20 50Z" fill="'+c+'" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="19" r="6.5" fill="#fff"/></svg>'; return {url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(s), scaledSize:new google.maps.Size(38,49), anchor:new google.maps.Point(19,48)}; }
   function place(pos){
     if(!marker){ marker = new google.maps.Marker({position:pos, map:map, draggable:true, icon:pin(COLOR)});
       marker.addListener('dragend', function(){ var p = marker.getPosition(); post({type:'pick', lat:p.lat(), lng:p.lng()}); });
