@@ -1,11 +1,14 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, Text, Pressable, ActivityIndicator, ScrollView, Linking, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { LMX, sans, decodeEntities, shadow } from '../theme';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn } from '../components';
-import { LiveMap, PIN_COLOR, NavStep, RouteStatus } from '../components/LiveMap';
+import { LiveMap, PIN_COLOR, NavStep, RouteStatus, NavProgress } from '../components/LiveMap';
+import * as Speech from 'expo-speech';
+import { getLanguage } from '../i18n';
+import { IconName } from '../Icon';
 import { useLivePosition, GpsStatus } from '../hooks/useLivePosition';
 import { configApi } from '../api/config';
 import { ordersApi } from '../api/orders';
@@ -124,6 +127,25 @@ export function NavProblemBox({ problem, onRetry }: { problem: { text: string; s
   );
 }
 
+/** Spoken / shown distance: "200 m", "1,5 km". */
+function navDist(m: number, spoken = false): string {
+  const en = getLanguage() === 'en';
+  if (m < 1000) {
+    const r = m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50;
+    return spoken ? `${r} ${en ? 'meters' : 'mètres'}` : `${r} m`;
+  }
+  const km = (m / 1000).toFixed(1);
+  return spoken ? `${en ? km : km.replace('.', ',')} ${en ? 'kilometers' : 'kilomètres'}` : `${en ? km : km.replace('.', ',')} km`;
+}
+
+/** Arrow for a Google manoeuvre. */
+function maneuverIcon(m: string): IconName {
+  if (/left/.test(m)) return 'chevL';
+  if (/right/.test(m)) return 'chevR';
+  if (/roundabout/.test(m)) return 'refresh';
+  return 'arrowU';
+}
+
 /**
  * Full-screen in-app navigation: route line from the driver's live position to the store
  * (before pickup) or to the customer (live shared position, else the checkout pin, else
@@ -148,9 +170,40 @@ export function ScreenDriverNavigate() {
   const [recenter, setRecenter] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [mapH, setMapH] = useState(0);
+  // Live guidance: next manoeuvre + distance (from the map on every GPS fix), voice on/off.
+  const [navP, setNavP] = useState<NavProgress | null>(null);
+  const [voice, setVoice] = useState(true);
+  const spoken = useRef<{ index: number; early: boolean; near: boolean; arrived: boolean; offAt: number }>({ index: -1, early: false, near: false, arrived: false, offAt: 0 });
 
-  // Driver's live GPS — moves the driver pin and keeps logistics informed.
-  const gps = useLivePosition({ report: true });
+  // Driver's live GPS (every ~2 s while navigating) — moves the motorbike, keeps logistics and the customer informed.
+  const gps = useLivePosition({ report: true, timeInterval: 2000, distanceInterval: 4 });
+
+  // French (or English) voice guidance: announce each manoeuvre early (~400 m / at the start of
+  // the step), again just before it (< 80 m), the arrival, and re-routing.
+  const say = useCallback((text: string) => {
+    if (!voice || !text) return;
+    Speech.stop();
+    Speech.speak(text, { language: getLanguage() === 'en' ? 'en-US' : 'fr-FR', rate: 1.0 });
+  }, [voice]);
+  useEffect(() => () => { Speech.stop(); }, []);
+  useEffect(() => { if (!voice) Speech.stop(); }, [voice]);
+  useEffect(() => {
+    if (!navP) return;
+    const st = spoken.current;
+    const now = Date.now();
+    if (navP.offRoute) {
+      if (now - st.offAt > 20000) { st.offAt = now; say(t("Recalcul de l'itinéraire")); }
+      return;
+    }
+    if (navP.arriving) {
+      if (navP.distM < 40 && !st.arrived) { st.arrived = true; say(t('Vous êtes arrivé à destination')); }
+      else if (st.index !== navP.index) { st.index = navP.index; st.early = true; st.near = false; say(t('Dans {d}, vous arriverez à destination', { d: navDist(navP.distM, true) })); }
+      return;
+    }
+    if (st.index !== navP.index) { st.index = navP.index; st.early = false; st.near = false; }
+    if (!st.early && navP.distM > 80) { st.early = true; say(t('Dans {d}, {next}', { d: navDist(navP.distM, true), next: navP.next })); }
+    else if (!st.near && navP.distM <= 80) { st.near = true; st.early = true; say(navP.next); }
+  }, [navP, say]);
 
   const loadKey = useCallback(() => {
     setKeyLoaded(false);
@@ -177,7 +230,8 @@ export function ScreenDriverNavigate() {
 
   // Retry everything: GPS, the Maps key and a fresh map (new route request).
   const retry = () => {
-    setEta(null); setRouteStatus(null); setShowSteps(false);
+    setEta(null); setRouteStatus(null); setShowSteps(false); setNavP(null);
+    spoken.current = { index: -1, early: false, near: false, arrived: false, offAt: 0 };
     gps.retry();
     if (!mapsKey) loadKey();
     setAttempt(a => a + 1);
@@ -240,8 +294,20 @@ export function ScreenDriverNavigate() {
             rounded={false}
             onEta={setEta}
             onRouteStatus={setRouteStatus}
+            onNav={setNavP}
+            follow
+            glideMs={1500}
             recenterKey={recenter}
           />
+        )}
+
+        {/* Voice on / off */}
+        {!!mapsKey && hasDestination && (
+          <Pressable onPress={() => setVoice(v => !v)} accessibilityLabel={voice ? t('Couper la voix') : t('Activer la voix')}
+            style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: voice ? LMX.brand : LMX.surface, ...shadow('md') }}>
+            <Icon name="mic" size={16} color={voice ? '#fff' : LMX.ink50} />
+            <Text style={{ fontSize: 12.5, fontFamily: sans(700), color: voice ? '#fff' : LMX.ink }}>{voice ? t('Voix activée') : t('Voix coupée')}</Text>
+          </Pressable>
         )}
 
         {/* Recentre */}
@@ -253,14 +319,27 @@ export function ScreenDriverNavigate() {
           </Pressable>
         )}
 
-        {/* Next turn-by-turn instruction — tap for the full list */}
-        {!!nextStep && !showSteps && (
+        {/* Live instruction (updates with every GPS fix) — tap for the full list */}
+        {(!!navP || !!nextStep) && !showSteps && (
           <Pressable onPress={() => setShowSteps(true)}
-            style={{ position: 'absolute', left: 14, right: 14, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: LMX.brand, ...shadow('md') }}>
-            <Icon name="arrowU" size={20} color="#fff" />
+            style={{ position: 'absolute', left: 14, right: 14, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: navP?.offRoute ? LMX.amber : LMX.brand, ...shadow('md') }}>
+            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={navP?.offRoute ? 'refresh' : navP?.arriving ? 'pin' : maneuverIcon(navP?.maneuver || nextStep?.maneuver || '')} size={26} color="#fff" strokeWidth={2.4} />
+            </View>
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={2} style={{ fontSize: 14, fontFamily: sans(700), color: '#fff' }}>{nextStep.text}</Text>
-              {!!nextStep.distance && <Text style={{ fontSize: 12, color: '#fff', opacity: 0.8, marginTop: 2 }}>{nextStep.distance}</Text>}
+              {navP ? (
+                <>
+                  <Text style={{ fontSize: 20, fontFamily: sans(800), color: '#fff' }}>{navP.offRoute ? t('Recalcul…') : navDist(navP.distM)}</Text>
+                  <Text numberOfLines={2} style={{ fontSize: 13.5, fontFamily: sans(600), color: '#fff', marginTop: 1 }}>
+                    {navP.offRoute ? t("Recalcul de l'itinéraire") : navP.arriving ? t('Destination') : navP.next}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text numberOfLines={2} style={{ fontSize: 14, fontFamily: sans(700), color: '#fff' }}>{nextStep!.text}</Text>
+                  {!!nextStep!.distance && <Text style={{ fontSize: 12, color: '#fff', opacity: 0.8, marginTop: 2 }}>{nextStep!.distance}</Text>}
+                </>
+              )}
             </View>
             <Icon name="list" size={18} color="#fff" />
           </Pressable>

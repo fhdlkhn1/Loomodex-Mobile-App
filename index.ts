@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
+// Background location task (Loomodex Drivers) must be defined before the app renders.
+import './src/backgroundLocation';
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);

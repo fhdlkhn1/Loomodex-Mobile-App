@@ -35,6 +35,13 @@ module.exports = ({ config }) => {
       return ['expo-location', {
         locationWhenInUsePermission:
           "Loomodex Drivers utilise votre position pendant les livraisons : navigation vers le magasin et le client, et suivi en direct par l'équipe logistique et le client.",
+        // Background sharing during a delivery (screen locked / Google Maps / Waze open):
+        // src/backgroundLocation.ts — Android foreground service with a visible notification.
+        locationAlwaysAndWhenInUsePermission:
+          "Pendant une livraison, Loomodex Drivers partage votre position avec le client et l'équipe logistique, même quand vous utilisez Google Maps ou Waze. Le partage s'arrête à la fin de la livraison.",
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+        isIosBackgroundLocationEnabled: true,
       }];
     }
     if (name === 'expo-image-picker') {
@@ -72,6 +79,8 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       package: 'com.loomodex.drivers',
+      permissions: Array.from(new Set([...(config.android.permissions || []),
+        'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION'])),
       adaptiveIcon: {
         ...config.android.adaptiveIcon,
         foregroundImage: asset('./assets/drivers/android-icon-foreground.png', config.android.adaptiveIcon.foregroundImage),

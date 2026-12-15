@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { get, post, friendlyError, isApiError } from '../api/client';
 import { ordersApi, Order, OrderTracking } from '../api/orders';
 import { LiveMap, RouteStatus } from '../components/LiveMap';
+import { startDriverBackgroundLocation, stopDriverBackgroundLocation } from '../backgroundLocation';
 import { useLivePosition, ensureLocationPermission } from '../hooks/useLivePosition';
 import { FinanceLink } from './finance';
 import { DeliveryOfferCard } from '../components/DeliveryOffer';
@@ -1257,6 +1258,12 @@ export function ScreenDriver() {
 
   // Broadcast live GPS while a delivery is in progress
   const inProgress = orders.some(o => ['out-delivery', 'driver-arrived'].includes(o.status));
+  // Background position sharing (Loomodex Drivers) only while a delivery is assigned / under way.
+  const hasDelivery = orders.some(o => ['assigned-driver', 'out-delivery', 'driver-arrived', 'otp-pending'].includes(o.status));
+  useEffect(() => {
+    if (loading || tab !== 'active') return;
+    if (hasDelivery) startDriverBackgroundLocation(); else stopDriverBackgroundLocation();
+  }, [hasDelivery, loading, tab]);
 
   // While available and the app is open, report the position every ~60 s even without an
   // order so logistics can see who is nearby. Active deliveries use the faster watch below.
@@ -1830,7 +1837,8 @@ export function ScreenDriverOrder() {
 
   // Driver's own live GPS — drives the in-app map AND keeps broadcasting to logistics.
   const tracking = beforePickup || active;
-  const gps = useLivePosition({ enabled: tracking, report: true, timeInterval: 8000, distanceInterval: 15 });
+  const gps = useLivePosition({ enabled: tracking, report: true, timeInterval: 4000, distanceInterval: 8 });
+  useEffect(() => { if (tracking) startDriverBackgroundLocation(); }, [tracking]);
   const myPos = gps.pos;
   const mapProblem = navProblem(gps.status, routeStatus);
   const retryMap = () => { setEta(null); setRouteStatus(null); gps.retry(); setMapAttempt(a => a + 1); };

@@ -9,7 +9,7 @@ import { LMX, FONT, sans, mono, fr } from '../theme';
 import { IMG, PRODUCTS } from '../data';
 import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn, Button, Price, Chip, SummaryRow, SettingRow, MapVisual, Field } from '../components';
-import { LiveMap } from '../components/LiveMap';
+import { LiveMap, MapLegend, PIN_COLOR } from '../components/LiveMap';
 import { ordersApi, Order, OrderTracking } from '../api/orders';
 import type { TrackedOrder } from '../api/orders';
 import { t, tServer, locale } from '../i18n';
@@ -256,6 +256,9 @@ export function ScreenTracking() {
   const [eta, setEta]       = useState<{ duration: string; distance: string } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [newCodeBusy, setNewCodeBusy] = useState(false);
+  const [recenter, setRecenter] = useState(0);
+  // Live delivery: the driver's position is fetched every 4 s (the map glides between fixes).
+  const liveNow = !!track?.active;
 
   // Public payload refresh (guests, or a signed-in user tracking someone else's order)
   const refreshPublic = useCallback(async () => {
@@ -289,11 +292,11 @@ export function ScreenTracking() {
       .catch(() => {});
     fetchOrder();
     fetchTrack();
-    // Poll order status (30s) and the live driver position (15s while active)
+    // Poll order status (30s) and the live driver position (4s during the delivery, else 15s)
     const t1 = setInterval(fetchOrder, 30000);
-    const t2 = setInterval(fetchTrack, 15000);
+    const t2 = setInterval(fetchTrack, liveNow ? 4000 : 15000);
     return () => { alive = false; clearInterval(t1); clearInterval(t2); };
-  }, [orderId, live, reloadKey, active]);
+  }, [orderId, live, reloadKey, active, liveNow]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -393,8 +396,15 @@ export function ScreenTracking() {
             <LiveMap
               mapsKey={track!.maps_key}
               driver={{ lat: track!.driver!.lat as number, lng: track!.driver!.lng as number }}
+              driverHeading={track!.driver!.heading ?? null}
+              glideMs={3800}
               destination={track!.destination}
-              height={220}
+              destinationKind="customer"
+              destinationLabel={t('Vous')}
+              extra={track!.store && track!.store.lat != null && track!.store.lng != null ? { lat: track!.store.lat, lng: track!.store.lng, label: track!.store.name, kind: 'store' } : null}
+              driverLabel={drvName || t('Livreur')}
+              height={320}
+              recenterKey={recenter}
               onEta={setEta}
             />
           ) : (
@@ -412,27 +422,61 @@ export function ScreenTracking() {
               </Text>
             </View>
           )}
-          <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
-            <View style={{ backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: failed ? LMX.rose : delivered ? LMX.emerald : LMX.amber }} />
-              <Text style={{ fontSize: 11.5, fontFamily: sans(600) }}>{tServer(order.status_label)}</Text>
-            </View>
-            {liveTracking && (
-              <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                <View style={{ backgroundColor: LMX.brand, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' }} />
-                  <Text style={{ fontSize: 10.5, fontFamily: sans(700), color: '#fff' }}>{t('EN DIRECT')}</Text>
-                </View>
-                {!!eta && (
-                  <View style={{ backgroundColor: 'rgba(255,255,255,0.96)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <Icon name="truck" size={12} color={LMX.brand} />
-                    <Text style={{ fontSize: 10.5, fontFamily: sans(700), color: LMX.ink }}>~{eta.duration} · {eta.distance}</Text>
-                  </View>
-                )}
+          {liveTracking ? (
+            <>
+              <View style={{ position: 'absolute', top: 10, left: 10 }} pointerEvents="none">
+                <MapLegend boxed items={[
+                  ...(track!.store && track!.store.lat != null ? [{ color: PIN_COLOR.store, label: t('Magasin : point de départ'), kind: 'store' as const }] : []),
+                  { color: PIN_COLOR.driver, label: t('Livreur : en livraison'), kind: 'driver' as const },
+                  { color: PIN_COLOR.customer, label: t('Client : destination'), kind: 'customer' as const },
+                ]} />
               </View>
-            )}
-          </View>
+              <Pressable onPress={() => setRecenter(k => k + 1)} accessibilityRole="button"
+                style={{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.97)', paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: LMX.border }}>
+                <Icon name="location" size={13} color={LMX.brand} />
+                <Text style={{ fontSize: 11.5, fontFamily: sans(700), color: LMX.ink }}>{t('Recentrer')}</Text>
+              </Pressable>
+            </>
+          ) : null}
+          {!liveTracking && (
+            <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row' }} pointerEvents="none">
+              <View style={{ backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: failed ? LMX.rose : delivered ? LMX.emerald : LMX.amber }} />
+                <Text style={{ fontSize: 11.5, fontFamily: sans(600) }}>{tServer(order.status_label)}</Text>
+              </View>
+            </View>
+          )}
         </View>
+        {liveTracking && (
+          <View style={{ marginTop: 10, backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, padding: 14, gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: LMX.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="package" size={19} color={LMX.brand} />
+              </View>
+              <Text style={{ flex: 1, fontSize: 15.5, fontFamily: sans(700), color: LMX.ink }}>{arrived ? t('Votre livreur est arrivé') : tServer(order.status_label) || t('Livraison en cours')}</Text>
+              <View style={{ backgroundColor: LMX.brand, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' }} />
+                <Text style={{ fontSize: 10, fontFamily: sans(700), color: '#fff' }}>{t('EN DIRECT')}</Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: LMX.surfaceAlt, borderRadius: 10, padding: 10 }}>
+                <Icon name="pin" size={18} color={LMX.brand} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 11, color: LMX.ink50 }}>{t('Distance restante')}</Text>
+                  <Text style={{ fontSize: 15, fontFamily: sans(800), color: LMX.ink }}>{eta?.distance || '—'}</Text>
+                </View>
+              </View>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: LMX.surfaceAlt, borderRadius: 10, padding: 10 }}>
+                <Icon name="truck" size={18} color={LMX.brand} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 11, color: LMX.ink50 }}>{t('Arrivée estimée')}</Text>
+                  <Text style={{ fontSize: 15, fontFamily: sans(800), color: LMX.ink }}>{arrived ? t('Arrivé') : (eta?.duration || '—')}</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        )}
       </View>
 
       {/* Driver card */}
