@@ -327,6 +327,22 @@ export function ScreenProductDetail() {
           )}
           {/* Store business hours (Nos offres stores) — folded to one line, tap for the week */}
           {p.store && <ProductStoreHours storeId={p.store.id} style={{ marginTop: 10 }} />}
+          {/* Local seller: "Sold by" → the seller's storefront (their other products) */}
+          {!p.store && !p.is_usa && p.seller_id > 0 && !!p.seller && (
+            <Pressable onPress={() => nav.navigate('SellerStorefront', { vendorId: p.seller_id })} accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: LMX.border, backgroundColor: LMX.surface }}>
+              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: LMX.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="storefront" size={17} color={LMX.brand} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 11, color: LMX.ink50 }}>{t('Vendu par')}</Text>
+                <Text numberOfLines={1} style={{ fontSize: 13.5, fontFamily: sans(700), color: LMX.ink }}>{decodeEntities(p.seller)}</Text>
+                {!!p.seller_area && <Text numberOfLines={1} style={{ fontSize: 11.5, color: LMX.ink70 }}>{p.seller_area}</Text>}
+              </View>
+              <Text style={{ fontSize: 12, color: LMX.brand, fontFamily: sans(600) }}>{t('Voir la boutique')}</Text>
+              <Icon name="chevR" size={14} color={LMX.brand} />
+            </Pressable>
+          )}
         </View>
 
         {/* Short description */}

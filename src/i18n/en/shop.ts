@@ -401,6 +401,8 @@ const dict: Record<string, string> = {
   "La boutique est exceptionnellement fermée le {d}. Choisissez une autre date.": "The store is exceptionally closed on {d}. Please choose another date.",
   "La boutique est fermée le {d}. Choisissez une autre date.": "The store is closed on {d}. Please choose another date.",
   "Cet horaire est en dehors des heures d'ouverture. Le {d}, la boutique est ouverte : {h}.": "This time is outside opening hours. On {d}, the store is open: {h}.",
+  'Vendu par': 'Sold by',
+  'Voir la boutique': 'See the store',
 };
 
 export default dict;
