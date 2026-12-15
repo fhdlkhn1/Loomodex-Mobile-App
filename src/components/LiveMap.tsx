@@ -74,6 +74,8 @@ interface LiveMapProps {
   follow?: boolean;
   /** Corner radius / border (full-screen navigation uses false). */
   rounded?: boolean;
+  /** Finger on (true) / off (false) the map — the screen pauses its own scrolling meanwhile. */
+  onTouchActive?: (active: boolean) => void;
 }
 
 const has = (p?: { lat?: number | null; lng?: number | null } | null): p is { lat: number; lng: number } =>
@@ -89,7 +91,7 @@ const has = (p?: { lat?: number | null; lng?: number | null } | null): p is { la
  *  - Live guidance for the in-app navigation (onNav): next manoeuvre, distance, off-route.
  * Position changes are injected so the map never reloads.
  */
-export function LiveMap({ mapsKey, driver, driverHeading, glideMs = 1200, destination, height = 240, destinationLabel, destinationColor, destinationKind, extra, driverLabel, onEta, onRouteStatus, onNav, recenterKey, follow = false, rounded = true }: LiveMapProps) {
+export function LiveMap({ mapsKey, driver, driverHeading, glideMs = 1200, destination, height = 240, destinationLabel, destinationColor, destinationKind, extra, driverLabel, onEta, onRouteStatus, onNav, recenterKey, follow = false, rounded = true, onTouchActive }: LiveMapProps) {
   const ref = useRef<WebView>(null);
   // Bumped when the system kills the WebView renderer (memory pressure) → remount the map
   // instead of letting Android close the whole app.
@@ -144,8 +146,12 @@ export function LiveMap({ mapsKey, driver, driverHeading, glideMs = 1200, destin
   }, [recenterKey]);
 
   return (
-    <View style={[{ height, overflow: 'hidden', backgroundColor: '#EAE6DA' }, rounded && { borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border }]}>
+    <View style={[{ height, overflow: 'hidden', backgroundColor: '#EAE6DA' }, rounded && { borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border }]}
+      onTouchStart={onTouchActive ? () => onTouchActive(true) : undefined}
+      onTouchEnd={onTouchActive ? () => onTouchActive(false) : undefined}
+      onTouchCancel={onTouchActive ? () => onTouchActive(false) : undefined}>
       <WebView
+        nestedScrollEnabled
         key={renderKey}
         ref={ref}
         originWhitelist={['*']}

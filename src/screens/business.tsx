@@ -1783,6 +1783,7 @@ export function ScreenDriverOrder() {
   const [eta, setEta] = useState<{ duration: string; distance: string } | null>(null);
   const [routeStatus, setRouteStatus] = useState<RouteStatus | null>(null);
   const [mapAttempt, setMapAttempt] = useState(0);
+  const [onMap, setOnMap] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const beforePickup = order?.status === 'assigned-driver';
@@ -1885,7 +1886,7 @@ export function ScreenDriverOrder() {
   const storeAddress = [pk?.landmark, pk?.neighborhood, pk?.commune, pk?.zone_label].filter(Boolean).join(', ') || pk?.address || '';
 
   return (
-    <Screen>
+    <Screen scrollEnabled={!onMap}>
       <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={t('Commande #{n}', { n: order.number })} right={<IconBtn icon="refresh" onPress={refreshPickup} />} />
       <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 12 }}>
         {stage === 'store' ? (
@@ -1901,6 +1902,7 @@ export function ScreenDriverOrder() {
                 height={260}
                 onEta={setEta}
                 onRouteStatus={setRouteStatus}
+                onTouchActive={setOnMap}
               />
               <RouteFooter eta={eta} located={!!myPos} label={t('Itinéraire vers le magasin')} problem={mapProblem} onRetry={retryMap} />
             </View>
@@ -1916,6 +1918,7 @@ export function ScreenDriverOrder() {
                 height={260}
                 onEta={setEta}
                 onRouteStatus={setRouteStatus}
+                onTouchActive={setOnMap}
               />
               <RouteFooter eta={eta} located={!!myPos} label={t('Itinéraire vers le client')} problem={mapProblem} onRetry={retryMap} />
             </View>

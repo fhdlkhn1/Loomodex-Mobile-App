@@ -257,6 +257,7 @@ export function ScreenTracking() {
   const [reloadKey, setReloadKey] = useState(0);
   const [newCodeBusy, setNewCodeBusy] = useState(false);
   const [recenter, setRecenter] = useState(0);
+  const [onMap, setOnMap] = useState(false);
   // Live delivery: the driver's position is fetched every 4 s (the map glides between fixes).
   const liveNow = !!track?.active;
 
@@ -377,6 +378,7 @@ export function ScreenTracking() {
   const drvPhone = track?.driver?.phone || order.driver?.phone || '';
   const drvAvatar = track?.driver?.avatar || '';
   const drvWa    = track?.driver?.whatsapp || '';
+  const drvVehicle = track?.driver?.vehicle || '';
   const hasDriver = !!(drvName || drvPhone);
   const initials = drvName ? drvName.split(' ').map(n => n[0]).join('').slice(0, 2) : '?';
   const liveTracking = !!(track?.active && track.maps_key && track.driver && track.driver.lat != null && track.driver.lng != null);
@@ -386,8 +388,37 @@ export function ScreenTracking() {
   const items = order.items ?? [];
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[LMX.brand]} tintColor={LMX.brand} />}>
+    <Screen scrollEnabled={!onMap} refreshControl={<RefreshControl enabled={!onMap} refreshing={refreshing} onRefresh={onRefresh} colors={[LMX.brand]} tintColor={LMX.brand} />}>
       <AppBar left={<IconBtn icon="chevL" onPress={() => nav.goBack()} />} title={t('Suivi de commande')} right={<IconBtn icon="headset" onPress={() => nav.navigate('Help')} />} />
+
+      {/* Driver — photo, name, vehicle, status, call / WhatsApp (top of the screen, Uber-style) */}
+      {hasDriver && !delivered && !failed && (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+          <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, padding: 12, borderWidth: 1, borderColor: LMX.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View>
+              {drvAvatar
+                ? <ExpoImage source={{ uri: drvAvatar }} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: LMX.surfaceAlt, borderWidth: 2, borderColor: LMX.brandSoft }} contentFit="cover" transition={150} />
+                : <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: LMX.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 18, fontFamily: sans(700), color: LMX.brand }}>{initials}</Text></View>}
+              <View style={{ position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: LMX.brand, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="bike" size={11} color="#fff" strokeWidth={2} />
+              </View>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 11, color: LMX.ink50 }}>{t('Votre livreur')}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 15, fontFamily: sans(700), color: LMX.ink }}>{drvName || t('Votre livreur')}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 11.5, color: LMX.ink70, marginTop: 1 }}>
+                {[drvVehicle, enRoute ? (eta?.duration ? t('Arrive dans ~{d}', { d: eta.duration }) : t('En route vers vous')) : arrived ? t('Arrivé à destination') : status === 'assigned-driver' ? t('Va récupérer votre commande') : ''].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+            {!!drvWa && (
+              <Pressable onPress={() => Linking.openURL(waLink(drvWa))} accessibilityLabel="WhatsApp" style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#25D366', alignItems: 'center', justifyContent: 'center' }}><Icon name="msg" size={18} color="#fff" /></Pressable>
+            )}
+            {!!drvPhone && (
+              <Pressable onPress={() => Linking.openURL(`tel:${drvPhone}`)} accessibilityLabel={t('Appeler')} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: LMX.brand, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color="#fff" /></Pressable>
+            )}
+          </View>
+        </View>
+      )}
 
       {/* Map + live status banner */}
       <View style={{ paddingHorizontal: 16 }}>
@@ -406,6 +437,7 @@ export function ScreenTracking() {
               height={320}
               recenterKey={recenter}
               onEta={setEta}
+              onTouchActive={setOnMap}
             />
           ) : (
             <View style={{ height: 220, borderRadius: LMX.r.lg, borderWidth: 1, borderColor: LMX.border, backgroundColor: LMX.surfaceAlt, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 12 }}>
@@ -478,27 +510,6 @@ export function ScreenTracking() {
           </View>
         )}
       </View>
-
-      {/* Driver card */}
-      {hasDriver && !delivered && (
-        <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
-          <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, padding: 16, borderWidth: 1, borderColor: LMX.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {drvAvatar
-              ? <ExpoImage source={{ uri: drvAvatar }} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: LMX.surfaceAlt }} contentFit="cover" transition={150} />
-              : <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: LMX.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 14, fontFamily: sans(600) }}>{initials}</Text></View>}
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13.5, fontFamily: sans(600) }}>{drvName || t('Votre livreur')}</Text>
-              <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{enRoute ? (eta ? t('Arrive dans ~{d} · {dist}', { d: eta.duration, dist: eta.distance }) : t('En route vers vous')) : arrived ? t('Arrivé à destination') : t('Votre livreur')}</Text>
-            </View>
-            {!!drvWa && (
-              <Pressable onPress={() => Linking.openURL(waLink(drvWa))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#25D366', alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color="#fff" /></Pressable>
-            )}
-            {!!drvPhone && (
-              <Pressable onPress={() => Linking.openURL(`tel:${drvPhone}`)} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: LMX.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color="#fff" /></Pressable>
-            )}
-          </View>
-        </View>
-      )}
 
       {/* OTP / status card */}
       {!failed && (

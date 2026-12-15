@@ -449,6 +449,8 @@ const dict: Record<string, string> = {
   "Même compte, mêmes identifiants.": "Same account, same login details.",
   "Espace livreurs et logistique": "Drivers and logistics",
   "Utilisez le compte créé pour vous par Loomodex ou par votre société de livraison.": "Use the account created for you by Loomodex or by your delivery company.",
+  'Arrive dans ~{d}': 'Arrives in ~{d}',
+  'Va récupérer votre commande': 'Picking up your order',
 };
 
 export default dict;

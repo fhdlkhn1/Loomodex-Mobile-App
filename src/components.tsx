@@ -28,7 +28,7 @@ export const TabBarContext = React.createContext<{ visible: boolean; hasNotifica
 
 // ── Screen shell ───────────────────────────────────────────────
 export function Screen({
-  children, bg, topBg, footer, scroll = true, padTop = true, contentStyle, refreshControl,
+  children, bg, topBg, footer, scroll = true, padTop = true, contentStyle, refreshControl, scrollEnabled = true,
 }: {
   children: React.ReactNode;
   bg?: string;
@@ -40,6 +40,8 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
   /** Pull-to-refresh (a <RefreshControl>) for scrolling screens. */
   refreshControl?: React.ReactElement<RefreshControlProps>;
+  /** False while a map is being dragged, so the page does not steal the gesture. */
+  scrollEnabled?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const tabBar = React.useContext(TabBarContext);
@@ -66,6 +68,7 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={refreshControl}
+          scrollEnabled={scrollEnabled}
         >
           {children}
         </ScrollView>

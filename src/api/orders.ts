@@ -74,6 +74,8 @@ export interface OrderTracking {
     updated: number | null;
     /** Driver's profile / vehicle photo (null if none uploaded). */
     avatar?: string | null;
+    /** Vehicle type ("Moto", "Tricycle"…), '' when not set. */
+    vehicle?: string;
   } | null;
   customer?: { lat: number | null; lng: number | null; updated: number | null };
   destination: {
