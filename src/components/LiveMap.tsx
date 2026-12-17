@@ -276,29 +276,61 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
 
   // ── icons (SVG) ──
   function svgUrl(svg){ return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg); }
-  function bikeIcon(deg){
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">'
-      + '<circle cx="28" cy="28" r="25" fill="'+C.driver+'" fill-opacity="0.16"/>'
-      + '<g transform="rotate('+Math.round(deg)+' 28 28)">'
-      + '<path d="M28 3 L33 11 L23 11 Z" fill="'+C.driver+'"/>'
-      + '<rect x="24.5" y="10" width="7" height="10" rx="3.5" fill="#0B1F3A"/>'
-      + '<rect x="24.5" y="36" width="7" height="10" rx="3.5" fill="#0B1F3A"/>'
-      + '<rect x="21" y="15" width="14" height="26" rx="6.5" fill="'+C.driver+'" stroke="#fff" stroke-width="2"/>'
-      + '<line x1="16" y1="18" x2="40" y2="18" stroke="#0B1F3A" stroke-width="3" stroke-linecap="round"/>'
-      + '<circle cx="28" cy="27" r="5" fill="#FF7A00" stroke="#fff" stroke-width="1.6"/>'
-      + '</g></svg>';
-    return { url: svgUrl(s), scaledSize: new google.maps.Size(52,52), anchor: new google.maps.Point(26,26) };
+  // Illustrated markers (shop / rider / house) with a white label bubble on top, anchored at the
+  // bottom centre. Canvas 92 × 104: bubble 0–28, picture 32–100.
+  var LBL = LANG==='en' ? { store:'Store', driver:'Driver', customer:'Customer' } : { store:'Magasin', driver:'Livreur', customer:'Client' };
+  function bubble(text){
+    var w = Math.max(58, text.length*8.6+22), x = (92-w)/2;
+    return '<rect x="'+x+'" y="2" width="'+w+'" height="24" rx="12" fill="#fff" stroke="#E2E6EE"/>'
+      + '<path d="M40 25 L46 31 L52 25 Z" fill="#fff"/>'
+      + '<text x="46" y="18.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#0F1620">'+text+'</text>';
   }
-  function pinIcon(kind){
-    var col = kind==='store' ? C.store : C.customer;
-    var glyph = kind==='store'
-      ? '<path d="M12 14h20l-2.5 6h-15z" fill="#fff"/><rect x="14" y="20" width="16" height="10" rx="1" fill="#fff"/><rect x="20" y="23" width="4" height="7" fill="'+col+'"/>'
-      : '<path d="M22 11 L33 20 H30 V31 H14 V20 H11 Z" fill="#fff"/><rect x="20" y="24" width="4" height="7" fill="'+col+'"/>';
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="54" viewBox="0 0 44 54">'
-      + '<path d="M22 52 C22 52 4 34 4 21 A18 18 0 1 1 40 21 C40 34 22 52 22 52Z" fill="'+col+'" stroke="#fff" stroke-width="2.5"/>'
-      + glyph + '</svg>';
-    return { url: svgUrl(s), scaledSize: new google.maps.Size(40,49), anchor: new google.maps.Point(20,48) };
+  function marker(inner, label){
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="104" viewBox="0 0 92 104">'
+      + '<ellipse cx="46" cy="99" rx="22" ry="4" fill="#000" fill-opacity="0.18"/>'
+      + bubble(label) + inner + '</svg>';
+    return { url: svgUrl(s), scaledSize: new google.maps.Size(80,90), anchor: new google.maps.Point(40,87) };
   }
+  function storeArt(){
+    var stripes = '';
+    for(var i=0;i<8;i++){ stripes += '<rect x="'+(18+i*7)+'" y="48" width="7" height="13" fill="'+(i%2?'#FFFFFF':'#FF7A00')+'"/>'; }
+    var scallops = '';
+    for(var j=0;j<8;j++){ scallops += '<circle cx="'+(21.5+j*7)+'" cy="61" r="3.5" fill="'+(j%2?'#FFFFFF':'#FF7A00')+'"/>'; }
+    return '<rect x="20" y="58" width="52" height="38" rx="2" fill="#FFE4C4" stroke="#E07B1F" stroke-width="1.5"/>'
+      + '<rect x="16" y="40" width="60" height="9" rx="2" fill="#8A4B1F"/>'
+      + stripes + scallops
+      + '<rect x="25" y="68" width="20" height="16" rx="1.5" fill="#7CC8F5" stroke="#fff" stroke-width="2"/>'
+      + '<rect x="51" y="68" width="15" height="28" rx="1.5" fill="#F0822F"/>'
+      + '<circle cx="63" cy="83" r="1.3" fill="#7A3A10"/>'
+      + '<rect x="14" y="95" width="64" height="3" rx="1.5" fill="#C9C1B5"/>';
+  }
+  function houseArt(){
+    return '<circle cx="20" cy="88" r="8" fill="#3FA34D"/><circle cx="72" cy="88" r="8" fill="#3FA34D"/>'
+      + '<circle cx="26" cy="91" r="6" fill="#56BE5F"/><circle cx="66" cy="91" r="6" fill="#56BE5F"/>'
+      + '<rect x="62" y="40" width="7" height="14" fill="#B5652B"/>'
+      + '<rect x="26" y="62" width="40" height="34" fill="#FBEBCB" stroke="#D9B98A" stroke-width="1.2"/>'
+      + '<path d="M18 64 L46 38 L74 64 Z" fill="#43B04A" stroke="#2F8A37" stroke-width="2" stroke-linejoin="round"/>'
+      + '<rect x="40" y="76" width="12" height="20" rx="1.5" fill="#9A5B2A"/>'
+      + '<rect x="29" y="70" width="9" height="9" fill="#8FD0F5" stroke="#fff" stroke-width="1.5"/>'
+      + '<rect x="55" y="70" width="9" height="9" fill="#8FD0F5" stroke="#fff" stroke-width="1.5"/>';
+  }
+  // Rider on a motorbike with a delivery box, drawn facing right; mirrored when heading west.
+  function riderArt(left){
+    var g = '<circle cx="28" cy="88" r="9" fill="#1F2937"/><circle cx="28" cy="88" r="4" fill="#9CA3AF"/>'
+      + '<circle cx="68" cy="88" r="9" fill="#1F2937"/><circle cx="68" cy="88" r="4" fill="#9CA3AF"/>'
+      + '<rect x="14" y="58" width="20" height="18" rx="3" fill="#3B82F6" stroke="#1E40AF" stroke-width="1.5"/>'
+      + '<path d="M17 66 H31" stroke="#BFDBFE" stroke-width="2"/>'
+      + '<path d="M26 84 L34 74 H56 L66 70 L72 84 Z" fill="#1E6BFF" stroke="#1647B8" stroke-width="1.2"/>'
+      + '<path d="M60 70 L66 58" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>'
+      + '<path d="M64 58 H71" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>'
+      + '<path d="M40 74 L44 56 Q46 50 52 52 L60 60 L64 59" fill="none" stroke="#1D4ED8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M44 74 L52 76 L56 84" fill="none" stroke="#1E3A8A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<circle cx="49" cy="44" r="8" fill="#1D4ED8"/>'
+      + '<path d="M50 41 H57 Q58 46 54 47 H50 Z" fill="#93C5FD"/>';
+    return left ? '<g transform="translate(92 0) scale(-1 1)">'+g+'</g>' : g;
+  }
+  function bikeIcon(deg){ return marker(riderArt(deg > 180 && deg < 360), LBL.driver); }
+  function pinIcon(kind){ return marker(kind==='store' ? storeArt() : houseArt(), kind==='store' ? LBL.store : LBL.customer); }
 
   function drawFallbackLine(){
     if(!driverMarker || !destMarker) return;
@@ -386,7 +418,7 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
   function placeDest(pos){
     if(!destMarker){
       destMarker = new google.maps.Marker({position:pos, map:map, icon:pinIcon(DEST_KIND), title:DEST_LABEL || DEST_TITLE, zIndex:2});
-      infoOn(destMarker, DEST_LABEL, !FOLLOW);
+      infoOn(destMarker, DEST_LABEL, false); // the bubble already names it; the full name on tap
     } else { destMarker.setPosition(pos); R = null; }
     fit(); requestRoute();
   }
@@ -405,18 +437,23 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
     anim = requestAnimationFrame(step);
   }
   function afterMove(){ if(useFallback){ drawFallbackLine(); } progress(true); }
+  // The rider faces right (heading east) or left (west): redraw only when that side changes,
+  // ignoring near-vertical moves so it does not flicker on north / south roads.
   function setHeading(h){
     heading = h;
-    if(Math.abs(((h-lastIconHeading+540)%360)-180) < 8) return;
-    lastIconHeading = h; driverMarker.setIcon(bikeIcon(h));
+    var west = h > 190 && h < 350, east = h > 10 && h < 170;
+    if(!west && !east) return;
+    var side = west ? 1 : 0;
+    if(side === lastIconHeading) return;
+    lastIconHeading = side; driverMarker.setIcon(bikeIcon(west ? 270 : 90));
   }
   // The update functions may be injected before Google Maps has loaded: keep the latest value.
   function lmxUpdateDriver(lat, lng, hdg, ms){
     var p = {lat:lat, lng:lng};
     if(!map){ DRIVER = p; return; }
     if(!driverMarker){
-      driverMarker = new google.maps.Marker({position:p, map:map, icon:bikeIcon(hdg>=0?hdg:0), title:DRIVER_TITLE, zIndex:5});
-      lastIconHeading = hdg>=0?hdg:0; heading = lastIconHeading;
+      driverMarker = new google.maps.Marker({position:p, map:map, icon:bikeIcon(hdg>190 && hdg<350 ? 270 : 90), title:DRIVER_TITLE, zIndex:5});
+      lastIconHeading = (hdg>190 && hdg<350) ? 1 : 0; heading = hdg>=0 ? hdg : 0;
       infoOn(driverMarker, DRIVER_TITLE, false);
       fit(); requestRoute(); return;
     }
