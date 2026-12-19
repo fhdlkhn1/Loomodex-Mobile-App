@@ -183,7 +183,7 @@ export function LiveMap({ mapsKey, driver, driverHeading, glideMs = 1200, destin
   );
 }
 
-const LEGEND_ICON: Record<PinKind, IconName> = { store: 'storefront', customer: 'home', driver: 'bike' };
+const LEGEND_ICON: Record<PinKind, IconName> = { store: 'storefront', customer: 'home', driver: 'arrowU' };
 
 /** Legend for a map: one chip per pin actually shown, with the pin's icon. */
 export function MapLegend({ items, boxed = false }: { items: { color: string; label: string; kind?: PinKind }[]; boxed?: boolean }) {
@@ -427,12 +427,19 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
   // Each GPS fix is projected onto the route line; the arrow then travels along the route's own
   // geometry (through every bend) at constant speed, over the time that separated the last two
   // fixes — so it is always moving and never cuts corners. Off the route: straight slide.
-  var halo = null, rot = 0, rotTarget = 0, curS = null, lastFixAt = 0, lastTrim = 0, lastFrame = 0;
+  // Look of the reference: blue round badge (halo + white ring), white navigation arrow inside that
+  // rotates with the road, and a fixed "Livreur" bubble above it.
+  var halo = null, badge = null, tag = null, rot = 0, rotTarget = 0, curS = null, lastFixAt = 0, lastTrim = 0, lastFrame = 0;
   function arrowIcon(r){
-    return { path:'M 0,-3.2 L 2.3,2.6 L 0,1.3 L -2.3,2.6 Z', fillColor:C.driver, fillOpacity:1, strokeColor:'#FFFFFF', strokeWeight:2.5,
-      scale:5.2, rotation:r, anchor:new google.maps.Point(0,0) };
+    return { path:'M 0,-3 L 2.2,2.4 L 0,1.2 L -2.2,2.4 Z', fillColor:'#FFFFFF', fillOpacity:1, strokeColor:'#FFFFFF', strokeWeight:0.5,
+      scale:3.3, rotation:r, anchor:new google.maps.Point(0,0) };
   }
-  function haloIcon(){ return { path:google.maps.SymbolPath.CIRCLE, scale:20, fillColor:C.driver, fillOpacity:0.16, strokeColor:C.driver, strokeOpacity:0.35, strokeWeight:1 }; }
+  function haloIcon(){ return { path:google.maps.SymbolPath.CIRCLE, scale:22, fillColor:C.driver, fillOpacity:0.15, strokeColor:C.driver, strokeOpacity:0.3, strokeWeight:1 }; }
+  function badgeIcon(){ return { path:google.maps.SymbolPath.CIRCLE, scale:13, fillColor:C.driver, fillOpacity:1, strokeColor:'#FFFFFF', strokeWeight:3 }; }
+  function tagIcon(){
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="34" viewBox="0 0 92 34">' + bubble(LBL.driver) + '</svg>';
+    return { url: svgUrl(s), scaledSize: new google.maps.Size(80,30), anchor: new google.maps.Point(40,52) };
+  }
   // Metres along the route of a point (projection onto the nearest segment) + its distance to the route.
   function project(p){
     if(!R) return null;
@@ -460,7 +467,7 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
     return { p: { lat: A.lat+(B.lat-A.lat)*k, lng: A.lng+(B.lng-A.lng)*k }, h: bearing(A, B), i: lo };
   }
   function place(p){
-    driverMarker.setPosition(p); if(halo) halo.setPosition(p);
+    driverMarker.setPosition(p); if(halo) halo.setPosition(p); if(badge) badge.setPosition(p); if(tag) tag.setPosition(p);
     if(FOLLOW && !userMoved){ map.panTo(p); }
   }
   // Smooth turning: the arrow eases towards the road direction instead of snapping.
@@ -501,7 +508,9 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
     if(!driverMarker){
       rot = rotTarget = hdg >= 0 ? hdg : 0;
       halo = new google.maps.Marker({position:p, map:map, icon:haloIcon(), zIndex:4, clickable:false});
-      driverMarker = new google.maps.Marker({position:p, map:map, icon:arrowIcon(rot), title:DRIVER_TITLE, zIndex:5});
+      badge = new google.maps.Marker({position:p, map:map, icon:badgeIcon(), zIndex:5, clickable:false});
+      tag = new google.maps.Marker({position:p, map:map, icon:tagIcon(), zIndex:7, clickable:false});
+      driverMarker = new google.maps.Marker({position:p, map:map, icon:arrowIcon(rot), title:DRIVER_TITLE, zIndex:6});
       infoOn(driverMarker, DRIVER_TITLE, false);
       lastFixAt = now; fit(); requestRoute(); return;
     }
