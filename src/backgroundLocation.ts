@@ -63,7 +63,7 @@ export async function startDriverBackgroundLocation(): Promise<boolean> {
     if (bg.status !== 'granted') return false;
     await Location.startLocationUpdatesAsync(DRIVER_LOCATION_TASK, {
       accuracy: Location.Accuracy.High,
-      timeInterval: 4000,
+      timeInterval: 3000,
       distanceInterval: 8,
       pausesUpdatesAutomatically: false,
       activityType: Location.ActivityType.AutomotiveNavigation,

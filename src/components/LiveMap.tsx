@@ -378,6 +378,7 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
         var cum = [0]; for(var i=1;i<pts.length;i++){ cum.push(cum[i-1]+meters(pts[i-1], pts[i])); }
         R = { pts:pts, cum:cum, total: cum[cum.length-1] || leg.distance.value, dist: leg.distance.value, dur: leg.duration.value, steps: steps };
         nearIdx = 0;
+        curS = null; // new route: positions are measured along it from now on
         if(!routeLine){ routeLine = new google.maps.Polyline({ map:map, strokeColor:C.driver, strokeWeight:6, strokeOpacity:0.9, zIndex:1 }); }
         post({type:'eta', duration:leg.duration.text, distance:leg.distance.text, steps: steps.map(function(s){ return {text:s.text, distance:s.distance, maneuver:s.maneuver}; }), durationSec: leg.duration.value, distanceM: leg.distance.value});
         post({type:'route', status:'ok'});
@@ -422,46 +423,105 @@ function buildHtml(key: string, driver: LatLng | null, dest: LiveMapProps['desti
     } else { destMarker.setPosition(pos); R = null; }
     fit(); requestRoute();
   }
-  // Glide the motorbike from where it is to the new position (no jumps), turning with the road.
-  function glide(to, ms){
+  // ── driver: GPS navigation arrow that slides ALONG THE ROAD and turns smoothly ──
+  // Each GPS fix is projected onto the route line; the arrow then travels along the route's own
+  // geometry (through every bend) at constant speed, over the time that separated the last two
+  // fixes — so it is always moving and never cuts corners. Off the route: straight slide.
+  var halo = null, rot = 0, rotTarget = 0, curS = null, lastFixAt = 0, lastTrim = 0, lastFrame = 0;
+  function arrowIcon(r){
+    return { path:'M 0,-3.2 L 2.3,2.6 L 0,1.3 L -2.3,2.6 Z', fillColor:C.driver, fillOpacity:1, strokeColor:'#FFFFFF', strokeWeight:2.5,
+      scale:5.2, rotation:r, anchor:new google.maps.Point(0,0) };
+  }
+  function haloIcon(){ return { path:google.maps.SymbolPath.CIRCLE, scale:20, fillColor:C.driver, fillOpacity:0.16, strokeColor:C.driver, strokeOpacity:0.35, strokeWeight:1 }; }
+  // Metres along the route of a point (projection onto the nearest segment) + its distance to the route.
+  function project(p){
+    if(!R) return null;
+    var pts = R.pts, n = pts.length, best = null;
+    function scan(a, b){
+      for(var i=a;i<b;i++){
+        var A = pts[i], B = pts[i+1], k = Math.cos(A.lat*Math.PI/180)*111320;
+        var bx=(B.lng-A.lng)*k, by=(B.lat-A.lat)*110540, px=(p.lng-A.lng)*k, py=(p.lat-A.lat)*110540;
+        var L2 = bx*bx+by*by, t = L2 > 0 ? Math.max(0, Math.min(1, (px*bx+py*by)/L2)) : 0;
+        var dx = px-bx*t, dy = py-by*t, d = Math.sqrt(dx*dx+dy*dy);
+        if(!best || d < best.d){ best = { d:d, i:i, s: R.cum[i] + t*(R.cum[i+1]-R.cum[i]) }; }
+      }
+    }
+    scan(Math.max(0, nearIdx-5), Math.min(n-1, nearIdx+150));
+    if(!best || best.d > 80){ scan(0, n-1); }
+    return best;
+  }
+  // Point + direction at a distance along the route.
+  function pointAt(s){
+    var c = R.cum, pts = R.pts, lo = 0, hi = c.length-1;
+    if(s <= 0) return { p: pts[0], h: bearing(pts[0], pts[Math.min(1, pts.length-1)]), i: 0 };
+    if(s >= c[hi]) return { p: pts[hi], h: bearing(pts[Math.max(0, hi-1)], pts[hi]), i: hi };
+    while(hi - lo > 1){ var mid = (lo+hi) >> 1; if(c[mid] <= s) lo = mid; else hi = mid; }
+    var seg = c[lo+1]-c[lo], k = seg > 0 ? (s-c[lo])/seg : 0, A = pts[lo], B = pts[lo+1];
+    return { p: { lat: A.lat+(B.lat-A.lat)*k, lng: A.lng+(B.lng-A.lng)*k }, h: bearing(A, B), i: lo };
+  }
+  function place(p){
+    driverMarker.setPosition(p); if(halo) halo.setPosition(p);
+    if(FOLLOW && !userMoved){ map.panTo(p); }
+  }
+  // Smooth turning: the arrow eases towards the road direction instead of snapping.
+  function turn(dt){
+    var d = ((rotTarget - rot + 540) % 360) - 180;
+    if(Math.abs(d) < 0.5) return;
+    rot = (rot + d * Math.min(1, dt/220) + 360) % 360;
+    driverMarker.setIcon(arrowIcon(rot));
+  }
+  function trimLine(i, p){
+    if(!routeLine || !R) return;
+    routeLine.setPath([p].concat(R.pts.slice(i+1)));
+  }
+  function animate(fromS, toS, fromP, toP, ms){
     if(anim){ cancelAnimationFrame(anim); anim = null; }
-    var from = ll(driverMarker.getPosition());
-    if(!ms || meters(from, to) > 3000){ driverMarker.setPosition(to); afterMove(); return; }
-    var t0 = performance.now();
+    var t0 = performance.now(); lastFrame = t0;
     function step(now){
-      var k = Math.min(1, (now - t0)/ms), e = k<0.5 ? 2*k*k : -1+(4-2*k)*k;
-      driverMarker.setPosition({lat: from.lat+(to.lat-from.lat)*e, lng: from.lng+(to.lng-from.lng)*e});
-      if(FOLLOW && !userMoved){ map.panTo(driverMarker.getPosition()); }
+      var k = ms > 0 ? Math.min(1, (now - t0)/ms) : 1, dt = now - lastFrame; lastFrame = now;
+      if(fromS != null){
+        var a = pointAt(fromS + (toS - fromS)*k);
+        curS = fromS + (toS - fromS)*k; place(a.p);
+        if(toS - fromS > 1){ rotTarget = a.h; }
+        if(now - lastTrim > 200){ lastTrim = now; nearIdx = a.i; trimLine(a.i, a.p); }
+      } else {
+        var q = { lat: fromP.lat+(toP.lat-fromP.lat)*k, lng: fromP.lng+(toP.lng-fromP.lng)*k };
+        place(q);
+      }
+      turn(dt);
       if(k < 1){ anim = requestAnimationFrame(step); } else { anim = null; afterMove(); }
     }
     anim = requestAnimationFrame(step);
   }
   function afterMove(){ if(useFallback){ drawFallbackLine(); } progress(true); }
-  // The rider faces right (heading east) or left (west): redraw only when that side changes,
-  // ignoring near-vertical moves so it does not flicker on north / south roads.
-  function setHeading(h){
-    heading = h;
-    var west = h > 190 && h < 350, east = h > 10 && h < 170;
-    if(!west && !east) return;
-    var side = west ? 1 : 0;
-    if(side === lastIconHeading) return;
-    lastIconHeading = side; driverMarker.setIcon(bikeIcon(west ? 270 : 90));
-  }
   // The update functions may be injected before Google Maps has loaded: keep the latest value.
   function lmxUpdateDriver(lat, lng, hdg, ms){
-    var p = {lat:lat, lng:lng};
+    var p = {lat:lat, lng:lng}, now = performance.now();
     if(!map){ DRIVER = p; return; }
     if(!driverMarker){
-      driverMarker = new google.maps.Marker({position:p, map:map, icon:bikeIcon(hdg>190 && hdg<350 ? 270 : 90), title:DRIVER_TITLE, zIndex:5});
-      lastIconHeading = (hdg>190 && hdg<350) ? 1 : 0; heading = hdg>=0 ? hdg : 0;
+      rot = rotTarget = hdg >= 0 ? hdg : 0;
+      halo = new google.maps.Marker({position:p, map:map, icon:haloIcon(), zIndex:4, clickable:false});
+      driverMarker = new google.maps.Marker({position:p, map:map, icon:arrowIcon(rot), title:DRIVER_TITLE, zIndex:5});
       infoOn(driverMarker, DRIVER_TITLE, false);
-      fit(); requestRoute(); return;
+      lastFixAt = now; fit(); requestRoute(); return;
     }
-    var cur = ll(driverMarker.getPosition()), moved = meters(cur, p);
-    // Direction: the movement itself when the driver moved (reliable), else the phone's compass heading.
-    if(moved > 4){ setHeading(bearing(cur, p)); } else if(hdg >= 0){ setHeading(hdg); }
+    // Glide over the real time between two fixes (+8 %) so the arrow keeps moving until the next one.
+    var dur = ms === 0 ? 0 : Math.max(800, Math.min(6000, (now - (lastFixAt || now)) * 1.08 || ms || 3000));
+    lastFixAt = now;
     if(!fitted){ fit(); }
-    glide(p, ms);
+    var cur = ll(driverMarker.getPosition());
+    var pr = (R && !useFallback) ? project(p) : null;
+    if(pr && pr.d < 45){
+      var startS = curS != null ? curS : (project(cur) || pr).s;
+      var toS = pr.s;
+      if(toS < startS - 30){ startS = toS; }            // big step back (U-turn / new route): restart from there
+      else if(toS < startS){ toS = startS; }             // GPS jitter backwards: hold position
+      animate(startS, toS, null, null, dur);
+    } else {
+      curS = null;
+      if(meters(cur, p) > 4){ rotTarget = bearing(cur, p); } else if(hdg >= 0){ rotTarget = hdg; }
+      animate(null, null, cur, p, meters(cur, p) > 3000 ? 0 : dur);
+    }
   }
   function lmxUpdateDest(lat,lng){ if(!map){ DEST_LL = {lat:lat,lng:lng}; return; } placeDest({lat:lat,lng:lng}); }
   function lmxUpdateExtra(lat,lng){

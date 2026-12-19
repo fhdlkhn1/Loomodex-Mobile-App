@@ -1838,7 +1838,7 @@ export function ScreenDriverOrder() {
 
   // Driver's own live GPS — drives the in-app map AND keeps broadcasting to logistics.
   const tracking = beforePickup || active;
-  const gps = useLivePosition({ enabled: tracking, report: true, timeInterval: 4000, distanceInterval: 8 });
+  const gps = useLivePosition({ enabled: tracking, report: true, timeInterval: 3000, distanceInterval: 5 });
   useEffect(() => { if (tracking) startDriverBackgroundLocation(); }, [tracking]);
   const myPos = gps.pos;
   const mapProblem = navProblem(gps.status, routeStatus);

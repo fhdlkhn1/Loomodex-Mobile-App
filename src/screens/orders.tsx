@@ -295,7 +295,7 @@ export function ScreenTracking() {
     fetchTrack();
     // Poll order status (30s) and the live driver position (4s during the delivery, else 15s)
     const t1 = setInterval(fetchOrder, 30000);
-    const t2 = setInterval(fetchTrack, liveNow ? 4000 : 15000);
+    const t2 = setInterval(fetchTrack, liveNow ? 3000 : 15000);
     return () => { alive = false; clearInterval(t1); clearInterval(t2); };
   }, [orderId, live, reloadKey, active, liveNow]);
 
