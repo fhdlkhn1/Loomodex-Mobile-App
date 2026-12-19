@@ -3,6 +3,8 @@ import { get } from './client';
 export interface AppConfig {
   google_maps_key: string;
   live_tracking: boolean;
+  /** Lengo Pay (mobile money / card) — on when configured on the server. */
+  lengo?: { enabled: boolean; allow_full: boolean };
   currency: string;
   support?: {
     whatsapp: string;

@@ -7,6 +7,7 @@ import { Icon } from '../Icon';
 import { Screen, AppBar, IconBtn } from '../components';
 import { LiveMap, PIN_COLOR, NavStep, RouteStatus, NavProgress } from '../components/LiveMap';
 import * as Speech from 'expo-speech';
+import { setAudioModeAsync } from 'expo-audio';
 import { getLanguage } from '../i18n';
 import { IconName } from '../Icon';
 import { useLivePosition, GpsStatus } from '../hooks/useLivePosition';
@@ -185,6 +186,8 @@ export function ScreenDriverNavigate() {
     Speech.stop();
     Speech.speak(text, { language: getLanguage() === 'en' ? 'en-US' : 'fr-FR', rate: 1.0 });
   }, [voice]);
+  // iPhone: speak even with the silent switch on, and lower (not stop) the music meanwhile.
+  useEffect(() => { setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {}); }, []);
   useEffect(() => () => { Speech.stop(); }, []);
   useEffect(() => { if (!voice) Speech.stop(); }, [voice]);
   useEffect(() => {

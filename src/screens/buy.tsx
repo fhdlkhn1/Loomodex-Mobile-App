@@ -815,6 +815,7 @@ export function ScreenCart() {
 const ONLINE_PAYMENT_ENABLED = false;
 
 const PAYMENT_METHODS = [
+  { id: 'lengo',  title: 'Mobile Money / Carte',    sub: 'Orange Money · MTN · Visa — page sécurisée Lengo Pay', icon: 'moMo' as const, badge: 'Recommandé' },
   { id: 'card',   title: 'Carte bancaire',          sub: 'Visa · Mastercard · paiement sécurisé', icon: 'card'  as const },
   { id: 'wallet', title: 'Portefeuille Loomodex',   sub: 'Payer avec votre solde',                 icon: 'wallet' as const },
   { id: 'cod',    title: 'Paiement à la livraison', sub: 'Payez à la réception, après inspection', icon: 'money' as const, badge: 'Recommandé' },
@@ -876,6 +877,9 @@ export function ScreenCheckout() {
   // step entirely and treat everyone as the local (Guinea, COD + wallet) flow.
   const [region, setRegion] = useState<'guinea' | 'international' | null>(ONLINE_PAYMENT_ENABLED ? null : 'guinea');
   const [payMethod, setPayMethod] = useState('cod');
+  // Lengo Pay: delivery fee online (product on delivery) or the whole order.
+  const [lengo, setLengo] = useState<{ enabled: boolean; allow_full: boolean }>({ enabled: false, allow_full: false });
+  const [lengoScope, setLengoScope] = useState<'fee' | 'full'>('fee');
   const [zones, setZones]         = useState<DeliveryZone[]>([]);
   const [placing, setPlacing]     = useState(false);
   const [payUrl, setPayUrl]       = useState<string | null>(null);
@@ -888,7 +892,10 @@ export function ScreenCheckout() {
     checkoutApi.zones()
       .then(d => { setZones(d.zones ?? []); setPricingMode(d.pricing_mode ?? 'zone'); })
       .catch(() => {});
-    configApi.get().then(c => setMapsKey(c.google_maps_key ?? '')).catch(() => {});
+    configApi.get().then(c => {
+      setMapsKey(c.google_maps_key ?? '');
+      if (c.lengo?.enabled) { setLengo({ enabled: true, allow_full: !!c.lengo.allow_full }); setPayMethod(m => (m === 'cod' || m === 'card' ? 'lengo' : m)); }
+    }).catch(() => {});
   }, []);
 
   // Prefill from the customer's last checkout (like the website remembers)
@@ -957,6 +964,8 @@ export function ScreenCheckout() {
   const walletBalance = user?.wallet ?? 0;
   // Wallet is account-only — guests can't use it
   const paymentMethods = PAYMENT_METHODS.filter(m => {
+    if (m.id === 'lengo') return lengo.enabled;                   // Lengo Pay when configured
+    if (m.id === 'cod' && lengo.enabled) return false;            // Guinea: online payment required (fee or full)
     if (m.id === 'card' && !ONLINE_PAYMENT_ENABLED) return false; // card/online hidden this version
     if (m.id === 'wallet' && isGuest) return false;               // wallet is account-only
     return true;
@@ -1014,7 +1023,7 @@ export function ScreenCheckout() {
         res = await csApi.createOrder({
           customer_id: csOrder.customer.id,
           items: csOrder.items.map(i => ({ product_id: i.product_id, qty: i.qty })),
-          billing: { ...billing, region }, payment_method: payMethod, notes, region, ...locParams, promo_code: promoCode.trim() || undefined,
+          billing: { ...billing, region }, payment_method: payMethod, lengo_scope: region === 'international' ? 'full' : lengoScope, notes, region, ...locParams, promo_code: promoCode.trim() || undefined,
         });
         Alert.alert(t('Commande créée'), t('Commande #{n} créée pour {c}. Le client a été notifié. Elle attend votre confirmation comme toute commande.', { n: res.order.number, c: csOrder.customer.name }));
         nav.navigate('CS');
@@ -1027,13 +1036,13 @@ export function ScreenCheckout() {
           ...(i.variation_id ? { variation_id: i.variation_id, variation: i.variation ?? {} } : {}),
         }));
         res = await ordersApi.createGuest({
-          items: guestItems, billing: { ...billing, region }, payment_method: payMethod, notes, region, ...locParams, promo_code: promoCode.trim() || undefined,
+          items: guestItems, billing: { ...billing, region }, payment_method: payMethod, lengo_scope: region === 'international' ? 'full' : lengoScope, notes, region, ...locParams, promo_code: promoCode.trim() || undefined,
         });
       } else {
         const orderItems = quoteOrder ? [] : cart.items.map(i => ({ product_id: i.product_id, qty: i.qty }));
         res = await ordersApi.create({
           quote_id: quoteOrder?.id,
-          items: orderItems, billing: { ...billing, region }, payment_method: payMethod, notes, region, ...locParams, promo_code: promoCode.trim() || undefined,
+          items: orderItems, billing: { ...billing, region }, payment_method: payMethod, lengo_scope: region === 'international' ? 'full' : lengoScope, notes, region, ...locParams, promo_code: promoCode.trim() || undefined,
         });
       }
 
@@ -1110,7 +1119,7 @@ export function ScreenCheckout() {
             return (
               <Pressable
                 key={r.id}
-                onPress={() => { setRegion(r.id); if (r.id === 'international') setPayMethod('card'); }}
+                onPress={() => { setRegion(r.id); if (r.id === 'international') setPayMethod(lengo.enabled ? 'lengo' : 'card'); }}
                 style={{ flex: 1, borderRadius: LMX.r.lg, borderWidth: 2, borderColor: active ? LMX.brand : LMX.border, backgroundColor: active ? LMX.brandSoft : LMX.surface, padding: 12 }}
               >
                 <Text style={{ fontSize: 22, marginBottom: 4 }}>{r.icon}</Text>
@@ -1263,7 +1272,7 @@ export function ScreenCheckout() {
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14 }}>
         <Text style={{ fontSize: 11, color: LMX.ink50, textTransform: 'uppercase', fontFamily: sans(600), marginBottom: 10 }}>{t('Mode de paiement')}</Text>
         <View style={{ gap: 10 }}>
-          {(region === 'international' ? paymentMethods.filter(m => m.id === 'card') : paymentMethods).map(m => (
+          {(region === 'international' ? paymentMethods.filter(m => m.id === 'card' || m.id === 'lengo') : paymentMethods).map(m => (
             <Pressable key={m.id} onPress={() => setPayMethod(m.id)}>
               <View style={{ backgroundColor: LMX.surface, borderRadius: LMX.r.lg, borderWidth: payMethod === m.id ? 2 : 1, borderColor: payMethod === m.id ? LMX.brand : LMX.border, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: LMX.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}><Icon name={m.icon} size={20} color={LMX.ink} /></View>
@@ -1280,6 +1289,16 @@ export function ScreenCheckout() {
                   {payMethod === m.id && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' }} />}
                 </View>
               </View>
+              {m.id === 'lengo' && payMethod === 'lengo' && region !== 'international' && lengo.allow_full && (
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                  {([['fee', 'Frais de livraison maintenant', 'Produit payé à la livraison'], ['full', 'Toute la commande', 'Rien à payer à la livraison']] as const).map(([k, title, sub]) => (
+                    <Pressable key={k} onPress={() => setLengoScope(k)} style={{ flex: 1, borderRadius: 12, borderWidth: lengoScope === k ? 2 : 1, borderColor: lengoScope === k ? LMX.brand : LMX.border, backgroundColor: lengoScope === k ? LMX.brandSoft : LMX.surface, padding: 10 }}>
+                      <Text style={{ fontSize: 12.5, fontFamily: sans(700), color: LMX.ink }}>{t(title)}</Text>
+                      <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 2 }}>{t(sub)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </Pressable>
           ))}
         </View>

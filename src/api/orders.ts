@@ -122,6 +122,8 @@ export const ordersApi = {
     billing: Record<string, string | boolean>;
     shipping?: Record<string, string>;
     payment_method: string;
+    /** Lengo Pay: delivery fee only (product on delivery) or the whole order. */
+    lengo_scope?: "fee" | "full";
     notes?: string;
     region?: string;
     dest_lat?: number;
@@ -139,6 +141,7 @@ export const ordersApi = {
     items: { product_id: number; qty: number; variation_id?: number; variation?: Record<string, string> }[];
     billing: Record<string, string | boolean>;
     payment_method: string;
+    lengo_scope?: "fee" | "full";
     notes?: string;
     region?: string;
     dest_lat?: number;

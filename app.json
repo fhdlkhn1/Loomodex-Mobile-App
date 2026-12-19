@@ -16,7 +16,13 @@
       "associatedDomains": [
         "applinks:loomodex.com",
         "applinks:www.loomodex.com"
-      ]
+      ],
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": [
+          "comgooglemaps",
+          "waze"
+        ]
+      }
     },
     "android": {
       "package": "com.loomodex.app",
