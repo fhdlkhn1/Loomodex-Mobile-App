@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { get, post, friendlyError, isApiError } from '../api/client';
 import { ordersApi, Order, OrderTracking } from '../api/orders';
 import { LiveMap, RouteStatus } from '../components/LiveMap';
+import { PackagePhotoCard, PhotoState } from '../components/PackagePhoto';
 import { startDriverBackgroundLocation, stopDriverBackgroundLocation } from '../backgroundLocation';
 import { useLivePosition, ensureLocationPermission } from '../hooks/useLivePosition';
 import { FinanceLink } from './finance';
@@ -732,11 +733,15 @@ export function ScreenVendorOrder() {
             <Text style={{ fontSize: 11.5, color: LMX.ink70, lineHeight: 16 }}>
               {t('Demandez au livreur son code de ramassage à 4 chiffres et saisissez-le pour lui remettre la commande.')}
             </Text>
+            {!!order.photos?.required && (
+              <PackagePhotoCard orderId={order.id} kind="pickup_seller" done={!!order.photos?.done?.pickup_seller}
+                onDone={(s) => setOrder(prev => prev ? { ...prev, photos: s ?? prev.photos } : prev)} />
+            )}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: LMX.border, backgroundColor: LMX.surface, paddingHorizontal: 14, justifyContent: 'center' }}>
                 <TextInput onFocus={notifyInputFocus} value={pickupCode} onChangeText={setPickupCode} keyboardType="number-pad" maxLength={4} placeholder="••••" placeholderTextColor={LMX.ink50} style={{ fontFamily: mono(600), fontSize: 18, letterSpacing: 6, color: LMX.ink, padding: 0 }} />
               </View>
-              <Button variant="accent" size="md" icon="check" onPress={verifyPickup} disabled={busy || pickupCode.trim().length < 4}>{t('Confirmer')}</Button>
+              <Button variant="accent" size="md" icon="check" onPress={verifyPickup} disabled={busy || pickupCode.trim().length < 4 || (!!order.photos?.required && !order.photos?.done?.pickup_seller)}>{t('Confirmer')}</Button>
             </View>
           </View>
         )}
@@ -1584,7 +1589,9 @@ function DriverOrderRow({ o, busy, onPress, onArrived, onNavigate }: { o: Delive
   const action = o.status === 'assigned-driver'
     ? { label: t('Voir le code de ramassage'), icon: 'key' as IconName, variant: 'primary' as const, onPress }
     : o.status === 'out-delivery'
-      ? { label: t('Je suis arrivé'), icon: 'pin' as IconName, variant: 'accent' as const, onPress: onArrived }
+      ? (o.photos?.required && !o.photos?.done?.pickup_driver
+        ? { label: t('Photo du colis (ramassage)'), icon: 'camera' as IconName, variant: 'primary' as const, onPress }
+        : { label: t('Je suis arrivé'), icon: 'pin' as IconName, variant: 'accent' as const, onPress: onArrived })
       : ['driver-arrived', 'otp-pending'].includes(o.status)
         ? { label: t('Saisir le code de livraison'), icon: 'key' as IconName, variant: 'accent' as const, onPress }
         : { label: t('Voir la commande'), icon: 'arrowR' as IconName, variant: 'soft' as const, onPress };
@@ -1658,6 +1665,11 @@ function DriverActiveCard({ o, busy, onAdvance, onDelivered, onNavigate, onLocat
   refreshingPickup?: boolean;
 }) {
   const showOtp = ['driver-arrived', 'otp-pending'].includes(o.status);
+  // Package photos: taken here, kept locally so the next step unlocks at once.
+  const [photos, setPhotos] = useState<PhotoState | null | undefined>(o.photos);
+  useEffect(() => { setPhotos(o.photos); }, [o.photos]);
+  const needPickupPhoto = !!photos?.required && !photos?.done?.pickup_driver;
+  const needDeliveryPhoto = !!photos?.required && !photos?.done?.delivery;
   // Contacting the recipient (incl. the location link) stays locked until the store verified the pickup.
   const canAskLocation = !o.contact_locked && ['out-delivery', 'driver-arrived', 'otp-pending'].includes(o.status);
 
@@ -1688,10 +1700,16 @@ function DriverActiveCard({ o, busy, onAdvance, onDelivered, onNavigate, onLocat
           </View>
         ))}
         {NAVIGABLE.includes(o.status) && <NavigateButton order={o} onPress={onNavigate} />}
-        {o.status === 'out-delivery' && (
-          <Button full variant="accent" size="lg" icon="pin" onPress={() => onAdvance(o, 'driver-arrived')} disabled={busy}>{t('Je suis arrivé')}</Button>
+        {o.status === 'out-delivery' && !!photos?.required && (
+          <PackagePhotoCard orderId={o.id} kind="pickup_driver" done={!needPickupPhoto} onDone={s => setPhotos(s ?? photos)} />
         )}
-        {showOtp && <DeliveryCodeVerify order={o} onDelivered={onDelivered} />}
+        {o.status === 'out-delivery' && (
+          <Button full variant="accent" size="lg" icon="pin" onPress={() => onAdvance(o, 'driver-arrived')} disabled={busy || needPickupPhoto}>{t('Je suis arrivé')}</Button>
+        )}
+        {showOtp && !!photos?.required && (
+          <PackagePhotoCard orderId={o.id} kind="delivery" done={!needDeliveryPhoto} onDone={s => setPhotos(s ?? photos)} />
+        )}
+        {showOtp && !needDeliveryPhoto && <DeliveryCodeVerify order={o} onDelivered={onDelivered} />}
 
         {/* Store → customer */}
         <View style={{ gap: 10 }}>

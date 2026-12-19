@@ -254,6 +254,14 @@ const dict: Record<string, string> = {
   'Pour que le client vous suive même quand vous utilisez Google Maps ou Waze, autorisez la localisation « Toujours ».': 'So the customer can follow you even while you use Google Maps or Waze, allow location "Always".',
   'Loomodex · Livraison en cours': 'Loomodex · Delivery in progress',
   'Votre position est partagée avec le client pendant la livraison.': 'Your position is shared with the customer during the delivery.',
+  'Photo du colis (ramassage)': 'Package photo (pickup)',
+  'Photo de preuve de livraison': 'Proof-of-delivery photo',
+  'Obligatoire avant de valider le ramassage : photographiez le colis remis au livreur.': 'Required before confirming the pickup: photograph the package handed to the driver.',
+  'Obligatoire avant « Je suis arrivé » : photographiez le colis que vous avez récupéré.': 'Required before "I\'ve arrived": photograph the package you collected.',
+  'Obligatoire avant le code du client : photographiez le colis remis au client.': 'Required before the customer\'s code: photograph the package handed to the customer.',
+  'Appareil photo': 'Camera',
+  'Autorisez l\'appareil photo pour prendre la photo du colis.': 'Allow the camera to take the package photo.',
+  'enregistrée': 'saved',
 };
 
 export default dict;

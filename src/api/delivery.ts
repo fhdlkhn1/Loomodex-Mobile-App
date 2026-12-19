@@ -2,6 +2,8 @@ import { get, post } from './client';
 
 export interface DeliveryOrder {
   id: number;
+  /** Package photos taken / required (pickup_seller, pickup_driver, delivery). */
+  photos?: import('../components/PackagePhoto').PhotoState | null;
   number: string;
   /** Driver delivery offer: 'awaiting' until the driver accepts or refuses. */
   offer_status?: 'awaiting' | 'accepted' | 'refused' | null;

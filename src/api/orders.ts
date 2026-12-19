@@ -27,6 +27,8 @@ export interface OrderItem {
 }
 
 export interface Order {
+  /** Package photos taken / required (vendor view). */
+  photos?: import('../components/PackagePhoto').PhotoState | null;
   id: number;
   number: string;
   status: string;
