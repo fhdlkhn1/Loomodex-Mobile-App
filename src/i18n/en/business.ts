@@ -915,6 +915,8 @@ const dict: Record<string, string> = {
   "Renouveler": "Renew",
   "Choisir {p}": "Choose {p}",
   "Paiement par Orange Money, MTN MoMo ou espèces. Le plan démarre dès que le paiement est enregistré.": "Payment by Orange Money, MTN MoMo or cash. The plan starts as soon as the payment is recorded.",
+  'Emplacement enregistré et verrouillé': 'Location registered and locked',
+  'Pour éviter les problèmes de livraison, l\'emplacement de la boutique ne peut plus être modifié. Contactez Loomodex si votre boutique a déménagé.': 'To avoid delivery problems, the store location can no longer be changed. Contact Loomodex if your store has moved.',
 };
 
 export default dict;

@@ -878,6 +878,7 @@ export function ScreenVendorStore() {
   const [addr, setAddr]         = useState<StoreAddressValue>(EMPTY_STORE_ADDRESS);
   const [savedAddress, setSavedAddress] = useState('');
   const [pinConfirmed, setPinConfirmed] = useState(true);
+  const [locLocked, setLocLocked] = useState(false);
   const [mapsKey, setMapsKey]   = useState('');
   const [loading, setLoad]      = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -888,6 +889,7 @@ export function ScreenVendorStore() {
     vendorApi.store()
       .then(d => {
         setName(d.name ?? ''); setShipping(d.shipping_policy ?? ''); setRefund(d.refund_policy ?? '');
+        setLocLocked(!!d.location_locked);
         const l = d.location;
         if (l) {
           setAddr({
@@ -915,8 +917,9 @@ export function ScreenVendorStore() {
     try {
       const res = await vendorApi.updateStore({
         shipping_policy: shipping, refund_policy: refund,
-        ...(hasAddr ? { zone: addr.zone, commune: addr.commune, commune_name: addr.commune_name, neighborhood: addr.neighborhood, landmark: addr.landmark.trim() } : {}),
-        ...(hasPin ? { lat: addr.lat, lng: addr.lng } : {}),
+        // Locked location: only the policies are sent (the server refuses location changes anyway).
+        ...(hasAddr && !locLocked ? { zone: addr.zone, commune: addr.commune, commune_name: addr.commune_name, neighborhood: addr.neighborhood, landmark: addr.landmark.trim() } : {}),
+        ...(hasPin && !locLocked ? { lat: addr.lat, lng: addr.lng } : {}),
       });
       if (res?.location) setSavedAddress(res.location.address ?? '');
       setPinConfirmed(true);
@@ -926,7 +929,7 @@ export function ScreenVendorStore() {
   };
 
   const save = () => {
-    if (hasAddr) {
+    if (hasAddr && !locLocked) {
       const missing =
         !addr.zone             ? t('la zone') :
         !addr.commune          ? t('la commune') :
@@ -934,7 +937,7 @@ export function ScreenVendorStore() {
         !addr.landmark.trim()  ? t('le point de repère') : '';
       if (missing) { Alert.alert(t('Adresse incomplète'), t('Veuillez renseigner {field}.', { field: missing })); return; }
     }
-    if (hasPin && !pinConfirmed) {
+    if (hasPin && !pinConfirmed && !locLocked) {
       Alert.alert(t('Position non validée'), t('Le pin du magasin a été déplacé. Valider cette position ?'), [
         { text: t('Annuler'), style: 'cancel' },
         { text: t('Valider et enregistrer'), onPress: () => { setPinConfirmed(true); doSave(); } },
@@ -971,7 +974,18 @@ export function ScreenVendorStore() {
                 <Text style={{ flex: 1, fontSize: 11.5, color: LMX.ink70, lineHeight: 16 }}>{t('Actuelle : {addr}', { addr: decodeEntities(savedAddress) })}</Text>
               </View>
             )}
-            <StoreAddressForm value={addr} onChange={setAddr} confirmed={pinConfirmed} onConfirmedChange={setPinConfirmed} mapsKey={mapsKey} />
+            {locLocked ? (
+              <View style={{ flexDirection: 'row', gap: 8, backgroundColor: LMX.brandSoft, borderRadius: 10, padding: 12 }}>
+                <Icon name="shield" size={16} color={LMX.brand} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 12.5, fontFamily: sans(700), color: LMX.ink }}>{t('Emplacement enregistré et verrouillé')}</Text>
+                  <Text style={{ fontSize: 11.5, color: LMX.ink70, marginTop: 2, lineHeight: 16 }}>{t("Pour éviter les problèmes de livraison, l'emplacement de la boutique ne peut plus être modifié. Contactez Loomodex si votre boutique a déménagé.")}</Text>
+                  {addr.lat != null && addr.lng != null && <Text style={{ fontSize: 11, color: LMX.ink50, marginTop: 4 }}>GPS : {addr.lat.toFixed(6)}, {addr.lng.toFixed(6)}</Text>}
+                </View>
+              </View>
+            ) : (
+              <StoreAddressForm value={addr} onChange={setAddr} confirmed={pinConfirmed} onConfirmedChange={setPinConfirmed} mapsKey={mapsKey} />
+            )}
           </View>
 
           <PolicyEditor kind="shipping" value={shipping} onChange={setShipping} />

@@ -19,6 +19,8 @@ export interface VendorStore {
   shipping_policy: string;
   refund_policy: string;
   location: StoreLocation;
+  /** Registered pickup point: only an administrator can change it. */
+  location_locked?: boolean;
 }
 
 export interface EarningsSplit {
