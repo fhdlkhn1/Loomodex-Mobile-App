@@ -73,12 +73,14 @@ module.exports = ({ config }) => {
     ios: {
       ...config.ios,
       bundleIdentifier: 'com.loomodex.drivers',
+      associatedDomains: [],
       icon: asset('./assets/drivers/ios-icon.png', config.ios.icon),
       ...(iosGoogle ? { googleServicesFile: iosGoogle } : { googleServicesFile: undefined }),
     },
     android: {
       ...config.android,
       package: 'com.loomodex.drivers',
+      intentFilters: [],
       permissions: Array.from(new Set([...(config.android.permissions || []),
         'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION'])),
       adaptiveIcon: {
@@ -89,6 +91,7 @@ module.exports = ({ config }) => {
       ...(androidGoogle ? { googleServicesFile: androidGoogle } : { googleServicesFile: undefined }),
     },
     plugins,
+    // Product links (loomodex.com/app/…) belong to the customer app only.
     extra: {
       ...config.extra,
       appVariant: 'drivers',

@@ -12,7 +12,11 @@
       "bundleIdentifier": "com.loomodex.app",
       "appleTeamId": "L9MU5ULC4T",
       "googleServicesFile": "./GoogleService-Info.plist",
-      "icon": "./assets/ios-icon.png"
+      "icon": "./assets/ios-icon.png",
+      "associatedDomains": [
+        "applinks:loomodex.com",
+        "applinks:www.loomodex.com"
+      ]
     },
     "android": {
       "package": "com.loomodex.app",
@@ -29,6 +33,28 @@
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "loomodex.com",
+              "pathPrefix": "/app"
+            },
+            {
+              "scheme": "https",
+              "host": "www.loomodex.com",
+              "pathPrefix": "/app"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {

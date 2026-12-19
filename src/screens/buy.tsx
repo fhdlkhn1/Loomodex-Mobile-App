@@ -194,7 +194,8 @@ export function ScreenProductDetail() {
 
   // Share → WhatsApp / SMS / any app. The link opens this product's page on loomodex.com.
   const shareProduct = () => {
-    const url = p.permalink || `https://loomodex.com/?post_type=product&p=${p.id}`;
+    // App link: opens the product in the app when installed, else the download page (theme inc/app-links.php).
+    const url = `https://loomodex.com/app/p/${p.id}`;
     const name = decodeEntities(p.name);
     const price = p.price ? ` — ${gnf(p.price)}` : '';
     // iOS shares the url separately (else it appears twice); Android only uses the message.

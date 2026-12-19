@@ -25,6 +25,7 @@ import { ScreenZonesModule } from './screens/zones';
 import { ScreenCsRequests, ScreenCsRequest } from './screens/csRequests';
 import { ScreenRep, ScreenRepRequests, ScreenRepRequest } from './screens/rep';
 import { ScreenRepProduct } from './screens/repProduct';
+import { DeepLinkHandler } from './DeepLinkHandler';
 import { ScreenRepHome, ScreenRepOrders } from './screens/repHome';
 import { ScreenAccountant, ScreenAccountantDeposits, ScreenAccountantBalances } from './screens/accountant';
 import { ScreenOfferStores, ScreenOfferStore, ScreenStoreRequest, ScreenMyRequests, ScreenMyRequest } from './screens/stores';
@@ -105,6 +106,7 @@ export function RootNavigator() {
   return (
     <>
     <PushResponseHandler />
+    <DeepLinkHandler />
     <Stack.Navigator
       initialRouteName={initialRoute}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: LMX.bg } }}
