@@ -21,7 +21,7 @@ import { profileApi } from '../api/profile';
 import { useCart, Cart, CartItem } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { ordersApi } from '../api/orders';
-import { get, friendlyError } from '../api/client';
+import { get, post, friendlyError } from '../api/client';
 import { ImageViewer } from '../components/ImageViewer';
 import { ProductVideo } from '../components/ProductVideo';
 import { PhoneInput, toE164 } from '../components/PhoneInput';
@@ -1066,6 +1066,35 @@ export function ScreenCheckout() {
     }
   };
 
+  // Back from the payment page: the order is only "placed" once the payment is confirmed.
+  // Failed / not completed → clear message, retry (new Lengo page) or later from My orders.
+  const afterPayment = async () => {
+    const o = paidOrder;
+    const success = () => nav.navigate('OrderSuccess', { orderId: o?.id, orderNumber: o?.number, guestEmail: isGuest ? (email || '') : '', claimKey: o?.claimKey });
+    if (!o || payMethod !== 'lengo') { success(); return; }
+    const q = o.claimKey ? `?key=${encodeURIComponent(o.claimKey)}` : '';
+    let st = 'pending';
+    for (let i = 0; i < 3; i++) {                       // the confirmation can take a few seconds
+      try { st = (await get<{ status: string }>(`/orders/${o.id}/payment-status${q}`, !isGuest)).status; } catch {}
+      if (st === 'paid' || st === 'failed') break;
+      await new Promise(r => setTimeout(r, 2500));
+    }
+    if (st === 'paid') { success(); return; }
+    Alert.alert(
+      t('Paiement non abouti'),
+      st === 'failed' ? t("Le paiement a échoué. Votre commande n'est pas confirmée.") : t("Le paiement n'a pas été finalisé. Votre commande n'est pas encore confirmée."),
+      [
+        { text: t('Plus tard'), style: 'cancel', onPress: () => nav.navigate(isGuest ? 'Main' : 'OrdersList') },
+        { text: t('Réessayer le paiement'), onPress: async () => {
+          try {
+            const r = await post<{ status: string; pay_url?: string }>(`/orders/${o.id}/lengo-retry${q}`, {}, !isGuest);
+            if (r.status === 'paid') success(); else if (r.pay_url) setPayUrl(r.pay_url);
+          } catch (e) { Alert.alert(t('Erreur'), friendlyError(e)); }
+        } },
+      ],
+    );
+  };
+
   // Card payment WebView (website Stripe gateway)
   if (payUrl) {
     return (
@@ -1082,7 +1111,7 @@ export function ScreenCheckout() {
           onNavigationStateChange={(s) => {
             if (s?.url?.includes('order-received')) {
               setPayUrl(null);
-              nav.navigate('OrderSuccess', { orderId: paidOrder?.id, orderNumber: paidOrder?.number, guestEmail: isGuest ? (email || '') : '', claimKey: paidOrder?.claimKey });
+              afterPayment();
             }
           }}
           style={{ flex: 1 }}

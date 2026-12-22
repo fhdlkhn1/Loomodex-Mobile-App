@@ -403,6 +403,10 @@ const dict: Record<string, string> = {
   "Cet horaire est en dehors des heures d'ouverture. Le {d}, la boutique est ouverte : {h}.": "This time is outside opening hours. On {d}, the store is open: {h}.",
   'Vendu par': 'Sold by',
   'Voir la boutique': 'See the store',
+  'Paiement non abouti': 'Payment not completed',
+  'Le paiement a échoué. Votre commande n\'est pas confirmée.': 'The payment failed. Your order is not confirmed.',
+  'Le paiement n\'a pas été finalisé. Votre commande n\'est pas encore confirmée.': 'The payment was not completed. Your order is not confirmed yet.',
+  'Réessayer le paiement': 'Retry the payment',
 };
 
 export default dict;
